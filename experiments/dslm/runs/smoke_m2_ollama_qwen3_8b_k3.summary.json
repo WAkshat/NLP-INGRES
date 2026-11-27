@@ -1,0 +1,140 @@
+{
+ "config": {
+  "name": "smoke_m2_ollama_qwen3_8b_k3",
+  "quant": null,
+  "device": null,
+  "adapter": null,
+  "splits": [
+   "dev"
+  ],
+  "limit": 8,
+  "backend": "OllamaBackend",
+  "model": "qwen3:8b",
+  "shots": 3,
+  "max_new_tokens": 512,
+  "decoding": "greedy",
+  "seed": 0,
+  "retriever": "intfloat/multilingual-e5-small"
+ },
+ "env": {
+  "python": "3.12.10",
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+  "packages": {
+   "torch": "2.11.0+cu128",
+   "transformers": "5.24.1",
+   "peft": "0.22.0",
+   "bitsandbytes": "0.50.2",
+   "sqlglot": "30.35.0"
+  },
+  "gpu_used_mib_at_end": 7512,
+  "git_commit": "d5d9071",
+  "gpu": "NVIDIA GeForce RTX 5060, 621.01, 8151 MiB"
+ },
+ "overall": {
+  "n": 8,
+  "items": 2,
+  "ex": 100.0,
+  "ex_ci_cluster": [
+   100.0,
+   100.0
+  ],
+  "validity": 100.0,
+  "failure_rate": 0.0,
+  "failures": {}
+ },
+ "by_split": {
+  "dev": {
+   "n": 8,
+   "items": 2,
+   "ex": 100.0,
+   "ex_ci_cluster": [
+    100.0,
+    100.0
+   ],
+   "validity": 100.0,
+   "failure_rate": 0.0,
+   "failures": {}
+  }
+ },
+ "by_split_language": {
+  "dev": {
+   "english": {
+    "n": 2,
+    "items": 2,
+    "ex": 100.0,
+    "ex_ci_cluster": [
+     100.0,
+     100.0
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   },
+   "hindi": {
+    "n": 2,
+    "items": 2,
+    "ex": 100.0,
+    "ex_ci_cluster": [
+     100.0,
+     100.0
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   },
+   "hinglish": {
+    "n": 2,
+    "items": 2,
+    "ex": 100.0,
+    "ex_ci_cluster": [
+     100.0,
+     100.0
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   },
+   "tamil": {
+    "n": 2,
+    "items": 2,
+    "ex": 100.0,
+    "ex_ci_cluster": [
+     100.0,
+     100.0
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   }
+  }
+ },
+ "by_split_difficulty": {
+  "dev": {
+   "filtered_aggregate": {
+    "n": 8,
+    "items": 2,
+    "ex": 100.0,
+    "ex_ci_cluster": [
+     100.0,
+     100.0
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   }
+  }
+ },
+ "speed": {
+  "latency_p50_s": 1.557,
+  "latency_p95_s": 1.763,
+  "output_tokens_per_s": 55.5,
+  "mean_prompt_tokens": 2183.5,
+  "hit_max_tokens": 0,
+  "generation_s_per_correct": 1.59
+ },
+ "memory": {
+  "server_ram_mib": 1050,
+  "gpu_used_mib_total": 7532
+ }
+}

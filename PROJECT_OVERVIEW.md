@@ -257,7 +257,7 @@ Ludhiana district in 2024-25?")
 | `scripts/benchmark_perf.py` | `experiments/perf/*.json` (latency, throughput, memory) | 12 |
 | `reports/midterm/build_report.py`, `build_ppt.py` | mid-term `.docx` and `.pptx` | — |
 
-### 5.4 Tests (`tests/`, 78 in total)
+### 5.4 Tests (`tests/`, 85 in total; 15 DSLM tests need `.venv-dslm`)
 `test_db_against_published.py` (our DB = government figures), `test_safe_sql.py` (13 injection/write attempts blocked),
 `test_benchmark.py`, `test_crosswalk.py`, `test_ingestion.py`, `test_execution.py`, `test_linking_and_resolution.py`, `test_tokenization.py`, `test_grounding.py` (Indic digits, lakh, conversions, regressions),
 `test_pipeline.py` (repair loop with a fake LLM), `test_modernization.py` (Tamil romanisation, year rule, value snapping, error
@@ -518,7 +518,12 @@ latency and memory cost? Full plan, hypotheses and every decision with its pros 
 - Re-analysis with item-clustered statistics: design effect 1.5-2.1 (effective TEST n is about 242, not 384). All published
   significant results stay significant (v3 vs original TEST p 2.2e-5 -> 1.9e-4; HARD 5.2e-5 -> 8.4e-4); v3 vs v2 on TEST
   stays non-significant (0.099 -> 0.14). Evidence: `experiments/dslm/m1_reanalysis.json`.
-- Next: M2 — one evaluation harness for any model (EX, SQLGlot validity, failure rate, p50/p95 latency, memory, tokens/s).
+- **M2 evaluation harness: done.** `scripts/dslm/evaluate.py` runs any model (Transformers at fp32/fp16/bf16/8-bit/4-bit,
+  optional LoRA adapter, GPU or CPU; or Ollama) with one shared prompt (compact schema + conventions + k examples retrieved
+  from TRAIN_v2 by base e5) and reports EX, SQLGlot validity, failure types, p50/p95 latency, tokens/s, peak RAM/VRAM and
+  generation seconds per correct answer, with item-clustered CIs per split, language and difficulty. Self-tests: gold SQL
+  scores 100% on all 1,484 v2 questions; an empty model scores 0%. Smoke runs on both backends passed (not results).
+- Next: M3 — baselines for the small models (zero-shot vs few-shot) and tokenizer inspection, including Indus-1.1B-IT.
 
 ---
 

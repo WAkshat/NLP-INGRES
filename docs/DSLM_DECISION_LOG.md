@@ -19,8 +19,8 @@ partly explained by tokenizer fragmentation.
 |---|---|
 | M0 Environment smoke test | **Done 2026-11-27 — pass** |
 | M1 Benchmark v2 (unseen-structure split) + clustered statistics | **Done 2026-11-27** |
-| M2 Shared evaluation harness | Next |
-| M3 Baselines (3 small models × zero/few-shot) + tokenizer inspection | Planned |
+| M2 Shared evaluation harness | **Done 2026-11-27** |
+| M3 Baselines (3 small models × zero/few-shot) + tokenizer inspection | Next |
 | M4 QLoRA MVE (r = 16, 3 seeds) | Planned |
 | M5 Ablations: rank, quantisation, CPU/GPU, API reference | Planned |
 | M6 Serving / packaging, only what M5 justifies | Planned |
@@ -49,6 +49,16 @@ partly explained by tokenizer fragmentation.
 | D-18 | 11-27 | **Clustered statistics:** cluster-bootstrap CIs (2,000 resamples, seed 0), sign-flip permutation test on per-item differences (100,000, seed 0), design effect | Each item appears in 4 languages and outcomes are correlated (design effect 1.5-2.1 measured) | McNemar on 384 questions (anti-conservative); mixed-effects logistic regression (more assumptions, harder to defend) | No distributional assumptions; easy to explain; tested on synthetic data with known answers | Smallest reportable p is about 1e-5 with 100k permutations |
 | D-19 | 11-27 | **Round percentages half-up from exact counts** | Python's `round` is half-even: 312/384 = 81.25% printed as 81.2% vs the published 81.3% | `round()` | Numbers match across all documents | None |
 | D-20 | 11-27 | **Reference qwen3:8b pipeline to be re-run on v2 with the TRAIN_v2 retrieval pool** (*planned*, M3) | v3's retrieval pool is v1 TRAIN, which contains examples of every held-out structure | Reuse the v3 numbers | Fair comparison on `test_unseen` | One more ~20-min GPU run |
+| D-21 | 11-27 | **One prompt for every model:** compact schema (incl. exact state spellings) + the shared `CONVENTIONS` + optional k examples + question, reusing `src/baselines/llm.py`; greedy decoding, 512 output tokens max | A model comparison is only fair if the inputs are identical | A prompt tuned per model (each model would get a different amount of help) | Fair comparison; no new prompt code; about 2,170 prompt tokens with k = 3 (measured), fits every candidate's context | `CONVENTIONS` was written from qwen3:8b's errors in earlier phases, so it may suit Qwen models slightly better; stated as a caveat |
+| D-22 | 11-27 | **Model-level comparison excludes the pipeline's helpers** (place linker, year rule, value snapping, repair loop) | The brief's experiments compare models; the helpers would hide model differences. The full pipeline stays as a separate reference row | Run every model inside the full pipeline | Measures the model itself; simpler, faster runs | Absolute EX will be lower than the system's 81.3%; the reference must be labelled "system", not "model" |
+| D-23 | 11-27 | **Retriever = base multilingual-e5-small; pool = TRAIN_v2 only** | The fine-tuned linker was trained on v1 TRAIN, which contains the held-out structures | Fine-tuned linker | No leakage into test_unseen through the retriever | Base e5 may retrieve worse examples than the fine-tuned one (not measured) |
+| D-24 | 11-27 | **"Retrieval vs no retrieval" = k = 3 retrieved examples vs k = 0**; the full compact schema is always in the prompt; no schema hints | The compact schema fits every model's context, so schema retrieval is unnecessary; schema hints from the fine-tuned linker would leak (D-23), and base-e5 hints are weak (recall@3 0.409) | Schema-hint retrieval | One clean variable; matches the earlier finding that retrieved examples were the largest single gain (-36.5 points without them) | The brief's "schema grounding" is tested through examples, not column retrieval; revisit if a model's context is too short |
+| D-25 | 11-27 | **SQL extraction rule:** fenced block if present, else text from the first SELECT/WITH, else "no SQL" | Models differ in how much prose they add; the old `extract_sql` treated any prose as SQL, so a refusal counted as an execution error | Fenced blocks only (punishes bare-SQL models); old rule | Same rule for every model; failure types become meaningful (the null backend now gives `no_sql`, not `exec_error`) | A query buried after prose that starts with the word "with" could be cut wrongly (not seen yet) |
+| D-26 | 11-27 | **Metrics:** EX (existing metric); validity = SQLGlot parses (SQLite) **and** the read-only executor runs it; failure types no_sql / parse_error / exec_error / refused / timeout; all with item-clustered CIs, per split, language and difficulty | The brief asks for EX, SQL validity and failure rate; the clustered CIs follow D-18 | Validity = parse only (misses runtime errors) | One definition for every model | A query that is valid but answers a different question counts as valid; only EX catches that |
+| D-27 | 11-27 | **Speed and cost:** latency = generation time only, after 3 TRAIN warm-up questions; p50/p95; tokens/s = total output tokens / total generation time; local cost = generation seconds per correct answer. Memory: HF = torch peak allocated VRAM + Windows peak working set; Ollama = server RAM + total GPU memory in use | Generation dominates (97.6% of the old pipeline's time); warm-up removes first-call effects | Wall-clock including execution; energy measurement (no meter) | Comparable across models on one machine | HF and Ollama memory figures are measured differently and must not be compared directly; API cost deferred to M5 |
+| D-28 | 11-27 | **No response cache in the harness; per-question JSONL is resumable instead** | Cached replies would make latency meaningless | Reuse the old response cache | Every latency is real; an interrupted CPU run can resume | Re-running costs GPU time |
+| D-29 | 11-27 | **Self-test backends:** `oracle` (gold SQL) and `null` (no SQL) | A harness bug would silently corrupt every result | Trust the code | **Oracle: 100% EX and 100% validity on all 1,484 v2 questions** (this also proves SQLGlot parses every gold query); null: 0% EX, 100% failure, all `no_sql` | None |
+| D-30 | 11-27 | **API backend deferred to M5** | Needs your authorisation and a budget | Build it now | Nothing paid is run without approval | — |
 
 ## Measurements
 
@@ -121,11 +131,33 @@ test_unseen 83.5% (164 q: only the v1 DEV/TEST part; v3 was not run on TRAIN ite
 *for a system that has seen its structures*; a drop there in M3/M4 can be attributed mainly to structural novelty.
 Per-difficulty cells are small (e.g. unseen cross-year n = 24), so only the totals carry weight.
 
+### M2 evaluation harness: `src/dslm/harness.py`, `scripts/dslm/evaluate.py`
+
+One command, any model: `.venv-dslm\Scripts\python scripts\dslm\evaluate.py --backend hf|ollama|oracle|null --model ...
+--quant fp32|fp16|bf16|8bit|4bit --device cuda|cpu --adapter <LoRA dir> --shots k --splits ...`. Output: one JSONL row per
+question (resumable), a summary JSON, and one line in `experiments/dslm/runs_index.jsonl`. Tests: `tests/test_dslm_m2.py`
+(7 pass; with M1, 15 DSLM tests).
+
+| Check | Result |
+|---|---|
+| Oracle backend, all 6 v2 splits (1,484 questions) | 100% EX, 100% validity, 0 failures |
+| Null backend | 0% EX, 100% failure, all `no_sql` |
+
+**Smoke runs** (first questions of DEV only, 2-3 items: they prove the backends work, they are **not** accuracy results):
+
+| Run | Questions | EX | Validity | p50 / p95 latency | Output tok/s | Prompt tokens (mean) | Memory |
+|---|---|---|---|---|---|---|---|
+| HF Qwen2.5-Coder-1.5B-Instruct, 4-bit NF4, k = 3, GPU | 12 (3 items) | 66.7% | 100% | 2.62 / 2.88 s | 33.0 | 2,169 | weights 1,070 MiB; peak VRAM 1,872 MiB; peak RAM 2,693 MiB |
+| Ollama qwen3:8b (Q4_K_M), k = 3 | 8 (2 items) | 100% | 100% | 1.56 / 1.76 s | 55.5 | 2,184 | server RAM 1,050 MiB; GPU in use (all apps) 7,532 MiB |
+
+Note on O-1: plain 4-bit inference ran at 33.0 tok/s here vs 17.0 tok/s in M0; M0 generated with the LoRA and
+k-bit-training wrappers still attached (likely cause, not isolated).
+
 ## Open issues
 
 | # | Issue | Plan |
 |---|---|---|
-| O-1 | bitsandbytes 4-bit generation is slow (17.0 tok/s for 1.5B, vs 51.8 tok/s for the 8B GGUF in Ollama). bitsandbytes is a training format, not a serving format | M5 compares deployment formats separately (merged LoRA → FP16 / GGUF); accuracy and latency must name the runtime |
+| O-1 | bitsandbytes 4-bit generation is slower than GGUF: 33.0 tok/s for the 1.5B model (M2; 17.0 in M0 with training wrappers) vs 55.5 tok/s for the 8B GGUF in Ollama. bitsandbytes is a training format, not a serving format | M5 compares deployment formats separately (merged LoRA → FP16 / GGUF); accuracy and latency must name the runtime |
 | O-2 | Only 153 unique TRAIN SQL queries | M4 data-scaling curve (153 / ≈ 300 / ≈ 600 items, generator restricted to TRAIN question types and non-TEST places) |
 | O-3 | Indus-1.1B-IT architecture, tokenizer, context length, Tamil support and licence unverified | M3, licence checked before any modified weights are shared |
 | O-4 | TRAIN v2 has 112 unique items (448 questions): even less data for fine-tuning | M4 data-scaling curve, generator restricted to TRAIN_v2 intents and non-test places |
