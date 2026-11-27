@@ -1,0 +1,273 @@
+{
+ "method": "single-linkage clusters of intents over sqlglot AST-skeleton similarity; whole clusters held out",
+ "threshold": 0.95,
+ "seed": 0,
+ "target_clean_items": [
+  75,
+  125
+ ],
+ "clusters": [
+  [
+   "avg_unit_soe_state",
+   "category_transition_state",
+   "count_category_district",
+   "count_category_state",
+   "count_soe_between_state",
+   "list_category_district",
+   "unit_category",
+   "unit_first_year_category",
+   "unit_metric"
+  ],
+  [
+   "compare_two_states_stress"
+  ],
+  [
+   "count_category_two_years"
+  ],
+  [
+   "count_districts_soe_above"
+  ],
+  [
+   "count_improved_state"
+  ],
+  [
+   "district_largest_increase"
+  ],
+  [
+   "district_metric",
+   "unit_district_lookup"
+  ],
+  [
+   "district_min_soe_state"
+  ],
+  [
+   "districts_majority_oe"
+  ],
+  [
+   "irrigation_share_state"
+  ],
+  [
+   "national_category_by_year"
+  ],
+  [
+   "national_category_count"
+  ],
+  [
+   "pct_category_state"
+  ],
+  [
+   "state_extreme_metric"
+  ],
+  [
+   "state_largest_oe_decrease_stable"
+  ],
+  [
+   "state_metric",
+   "state_unit_type"
+  ],
+  [
+   "state_soe_change"
+  ],
+  [
+   "state_volume_bcm"
+  ],
+  [
+   "top_k_units_state"
+  ],
+  [
+   "top_oe_districts_irrigation"
+  ],
+  [
+   "top_states_by_category"
+  ],
+  [
+   "transition_vs_state"
+  ],
+  [
+   "unit_category_two_years",
+   "unit_metric_change"
+  ],
+  [
+   "units_above_district_soe"
+  ],
+  [
+   "units_above_state_low_recharge"
+  ],
+  [
+   "units_oe_all_years"
+  ],
+  [
+   "worsened_extraction_rise"
+  ]
+ ],
+ "heldout_clusters": [
+  [
+   "state_largest_oe_decrease_stable"
+  ],
+  [
+   "national_category_by_year"
+  ],
+  [
+   "count_districts_soe_above"
+  ],
+  [
+   "state_volume_bcm"
+  ],
+  [
+   "district_largest_increase"
+  ],
+  [
+   "district_min_soe_state"
+  ],
+  [
+   "transition_vs_state"
+  ],
+  [
+   "top_oe_districts_irrigation"
+  ],
+  [
+   "top_k_units_state"
+  ],
+  [
+   "units_above_district_soe"
+  ],
+  [
+   "units_oe_all_years"
+  ],
+  [
+   "count_improved_state"
+  ],
+  [
+   "count_category_two_years"
+  ]
+ ],
+ "heldout_intents": [
+  "count_category_two_years",
+  "count_districts_soe_above",
+  "count_improved_state",
+  "district_largest_increase",
+  "district_min_soe_state",
+  "national_category_by_year",
+  "state_largest_oe_decrease_stable",
+  "state_volume_bcm",
+  "top_k_units_state",
+  "top_oe_districts_irrigation",
+  "transition_vs_state",
+  "units_above_district_soe",
+  "units_oe_all_years"
+ ],
+ "sizes": {
+  "dev": {
+   "questions": 180,
+   "items": 45
+  },
+  "hard_test_seen": {
+   "questions": 196,
+   "items": 49
+  },
+  "hard_test_unseen": {
+   "questions": 64,
+   "items": 16
+  },
+  "test_seen": {
+   "questions": 268,
+   "items": 67
+  },
+  "test_unseen": {
+   "questions": 328,
+   "items": 82
+  },
+  "train": {
+   "questions": 448,
+   "items": 112
+  }
+ },
+ "difficulty": {
+  "dev": {
+   "cross_year": 12,
+   "filtered_aggregate": 84,
+   "multi_hop": 40,
+   "simple_lookup": 44
+  },
+  "hard_test_seen": {
+   "cross_year": 68,
+   "filtered_aggregate": 32,
+   "multi_hop": 24,
+   "simple_lookup": 72
+  },
+  "hard_test_unseen": {
+   "cross_year": 32,
+   "filtered_aggregate": 8,
+   "multi_hop": 20,
+   "simple_lookup": 4
+  },
+  "test_seen": {
+   "cross_year": 48,
+   "filtered_aggregate": 100,
+   "multi_hop": 16,
+   "simple_lookup": 104
+  },
+  "test_unseen": {
+   "cross_year": 88,
+   "filtered_aggregate": 104,
+   "multi_hop": 108,
+   "simple_lookup": 28
+  },
+  "train": {
+   "cross_year": 72,
+   "filtered_aggregate": 152,
+   "multi_hop": 48,
+   "simple_lookup": 176
+  }
+ },
+ "language": {
+  "dev": {
+   "english": 45,
+   "hindi": 45,
+   "hinglish": 45,
+   "tamil": 45
+  },
+  "hard_test_seen": {
+   "english": 49,
+   "hindi": 49,
+   "hinglish": 49,
+   "tamil": 49
+  },
+  "hard_test_unseen": {
+   "english": 16,
+   "hindi": 16,
+   "hinglish": 16,
+   "tamil": 16
+  },
+  "test_seen": {
+   "english": 67,
+   "hindi": 67,
+   "hinglish": 67,
+   "tamil": 67
+  },
+  "test_unseen": {
+   "english": 82,
+   "hindi": 82,
+   "hinglish": 82,
+   "tamil": 82
+  },
+  "train": {
+   "english": 112,
+   "hindi": 112,
+   "hinglish": 112,
+   "tamil": 112
+  }
+ },
+ "nearest_train_similarity": {
+  "test_seen": {
+   "min": 0.857,
+   "median": 1.0,
+   "max": 1.0
+  },
+  "test_unseen": {
+   "min": 0.457,
+   "median": 0.844,
+   "max": 0.92
+  }
+ }
+}

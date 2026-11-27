@@ -257,7 +257,7 @@ Ludhiana district in 2024-25?")
 | `scripts/benchmark_perf.py` | `experiments/perf/*.json` (latency, throughput, memory) | 12 |
 | `reports/midterm/build_report.py`, `build_ppt.py` | mid-term `.docx` and `.pptx` | — |
 
-### 5.4 Tests (`tests/`, 70 passing)
+### 5.4 Tests (`tests/`, 78 in total)
 `test_db_against_published.py` (our DB = government figures), `test_safe_sql.py` (13 injection/write attempts blocked),
 `test_benchmark.py`, `test_crosswalk.py`, `test_ingestion.py`, `test_execution.py`, `test_linking_and_resolution.py`, `test_tokenization.py`, `test_grounding.py` (Indic digits, lakh, conversions, regressions),
 `test_pipeline.py` (repair loop with a fake LLM), `test_modernization.py` (Tamil romanisation, year rule, value snapping, error
@@ -511,7 +511,14 @@ latency and memory cost? Full plan, hypotheses and every decision with its pros 
 - Findings that shape the plan: TRAIN has only **153 unique SQL queries** (612 = 153 items × 4 languages); 376/384 TEST
   questions share a question type with TRAIN; TEST is 96 items × 4 languages, so confidence intervals must be clustered
   by item. No human-written test set (team decision): a stated limitation.
-- Next: M1 — benchmark v2 with an unseen-structure split, and clustered re-analysis of the existing results.
+- **M1 benchmark v2 + clustered statistics: done.** Question types grouped by SQL-skeleton similarity (sqlglot AST,
+  threshold 0.95; 38 types -> 27 structural clusters); 13 whole clusters held out. `data/benchmark/v2/`: train 448,
+  dev 180, test_seen 268, **test_unseen 328** (82 items), hard_test_seen 196, hard_test_unseen 64 questions. Every unseen
+  query's nearest TRAIN structure has similarity <= 0.92 (median 0.844) vs median 1.0 for test_seen. 8 leakage/statistics tests.
+- Re-analysis with item-clustered statistics: design effect 1.5-2.1 (effective TEST n is about 242, not 384). All published
+  significant results stay significant (v3 vs original TEST p 2.2e-5 -> 1.9e-4; HARD 5.2e-5 -> 8.4e-4); v3 vs v2 on TEST
+  stays non-significant (0.099 -> 0.14). Evidence: `experiments/dslm/m1_reanalysis.json`.
+- Next: M2 — one evaluation harness for any model (EX, SQLGlot validity, failure rate, p50/p95 latency, memory, tokens/s).
 
 ---
 
