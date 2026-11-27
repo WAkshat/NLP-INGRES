@@ -13,3 +13,4 @@ experiments/**/checkpoints/
 cache/
 *.log
 dist/
+.venv-dslm/

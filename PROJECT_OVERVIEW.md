@@ -257,7 +257,7 @@ Ludhiana district in 2024-25?")
 | `scripts/benchmark_perf.py` | `experiments/perf/*.json` (latency, throughput, memory) | 12 |
 | `reports/midterm/build_report.py`, `build_ppt.py` | mid-term `.docx` and `.pptx` | — |
 
-### 5.4 Tests (`tests/`, 69 passing)
+### 5.4 Tests (`tests/`, 70 passing)
 `test_db_against_published.py` (our DB = government figures), `test_safe_sql.py` (13 injection/write attempts blocked),
 `test_benchmark.py`, `test_crosswalk.py`, `test_ingestion.py`, `test_execution.py`, `test_linking_and_resolution.py`, `test_tokenization.py`, `test_grounding.py` (Indic digits, lakh, conversions, regressions),
 `test_pipeline.py` (repair loop with a fake LLM), `test_modernization.py` (Tamil romanisation, year rule, value snapping, error
@@ -497,6 +497,21 @@ Full detail: `docs/00`–`09`, `INGRES_COMPLETE_TECHNICAL_DEEP_DIVE.md`, `docs/P
    - **Explore:** dashboards straight from the database. All-India 2024-25 shows 60.6% / 247.22 BCM / 448.51 BCM, the
      published figures.
    - **Results:** every measured number.
+
+### Phase 13: Small-model fine-tuning track (DSLM), started 2026-11-27: **in progress**
+
+Question: does QLoRA on a 1–4B model beat prompting the same model, on seen and unseen query structures, and at what
+latency and memory cost? Full plan, hypotheses and every decision with its pros and cons: `docs/DSLM_DECISION_LOG.md`.
+
+- **M0 environment smoke test: done, pass.** Separate env `.venv-dslm` (`requirements-dslm.txt`): torch 2.11.0+cu128
+  (sm_120 kernels for the RTX 5060), transformers 5.24.1, peft 0.22.0, trl 1.19.0, bitsandbytes 0.50.2, sqlglot 30.35.0.
+  Qwen2.5-Coder-1.5B-Instruct in 4-bit NF4: 1,070 MiB weights; LoRA r = 16: 18,464,768 trainable parameters; peak training
+  VRAM 2,265 MiB; 20 steps in 17.4 s, loss 0.690 → 0.004 on 8 repeated examples (training path works, not an accuracy
+  result); 4-bit generation 17.0 tokens/s; SQLGlot parses 612/612 TRAIN gold queries. Evidence: `experiments/dslm/m0_smoke.json`.
+- Findings that shape the plan: TRAIN has only **153 unique SQL queries** (612 = 153 items × 4 languages); 376/384 TEST
+  questions share a question type with TRAIN; TEST is 96 items × 4 languages, so confidence intervals must be clustered
+  by item. No human-written test set (team decision): a stated limitation.
+- Next: M1 — benchmark v2 with an unseen-structure split, and clustered re-analysis of the existing results.
 
 ---
 
