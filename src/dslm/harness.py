@@ -195,6 +195,34 @@ class HFBackend:
         return Gen(self.tok.decode(new, skip_special_tokens=True), dt, n_in, int(new.shape[0]),
                    {"hit_max_tokens": int(new.shape[0]) >= self.max_new})
 
+    def generate_batch(self, batch: list[list[dict]]) -> list[Gen]:
+        """Greedy generation for several prompts at once (left padding). Latency per question = batch time / size,
+        i.e. throughput, not single-request latency (D-39)."""
+        torch = self.torch
+        prompts = [self.render(m) for m in batch]
+        lens = [len(self.tok(p, add_special_tokens=False)["input_ids"]) for p in prompts]
+        if max(lens) >= self.ctx - 16:
+            return [self.generate(m) for m in batch]      # rare: fall back so overflow is handled per prompt
+        self.tok.padding_side = "left"
+        if self.tok.pad_token is None:
+            self.tok.pad_token = self.tok.eos_token
+        ids = self.tok(prompts, return_tensors="pt", padding=True, add_special_tokens=False).to(self.model.device)
+        width = ids["input_ids"].shape[1]
+        torch.cuda.synchronize() if self.device == "cuda" else None
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            out = self.model.generate(**ids, max_new_tokens=min(self.max_new, self.ctx - width), do_sample=False)
+        torch.cuda.synchronize() if self.device == "cuda" else None
+        dt = (time.perf_counter() - t0) / len(batch)
+        eos = self.model.generation_config.eos_token_id
+        eos = set(eos if isinstance(eos, list) else [eos]) | {self.tok.pad_token_id}
+        res = []
+        for n_in, row in zip(lens, out[:, width:].tolist()):
+            n_out = next((i for i, t in enumerate(row) if t in eos), len(row))
+            res.append(Gen(self.tok.decode(row[:n_out], skip_special_tokens=True), dt, n_in, n_out,
+                           {"hit_max_tokens": n_out >= self.max_new, "batch": len(batch)}))
+        return res
+
     def memory(self):
         import psutil
         m = {"weights_mib": self.weights_mib, "load_s": self.load_s,
@@ -260,7 +288,7 @@ def score(con, pred_sql: str | None, gold: dict) -> dict:
 
 
 def evaluate(backend, splits: list[str], shots: int = 0, limit: int | None = None, out: Path | None = None,
-             config: dict | None = None, style: str = "standard") -> dict:
+             config: dict | None = None, style: str = "standard", batch: int = 1) -> dict:
     con = connect_ro(ROOT / "data/processed/ingres.db")
     train = load_split("train")
     pb = PromptBuilder(con, shots, train, style)
@@ -274,24 +302,30 @@ def evaluate(backend, splits: list[str], shots: int = 0, limit: int | None = Non
     rows = []
     for split in splits:
         data = load_split(split)[:limit] if limit else load_split(split)
-        for g in data:
-            if g["id"] in done:
-                rows.append(done[g["id"]])
-                continue
-            if isinstance(backend, OracleBackend):
-                backend.current = g["sql"]
-            gen = backend.generate(pb.messages(g["question"]))
-            sql = get_sql(gen.text)
-            row = {"id": g["id"], "item_id": g["item_id"], "split": split, "language": g["language"],
-                   "difficulty": g["difficulty"], "intent": g["intent"], "pred_sql": sql,
-                   "latency_s": round(gen.latency_s, 4), "prompt_tokens": gen.prompt_tokens,
-                   "output_tokens": gen.output_tokens, **gen.extra, **score(con, sql, g)}
-            if gen.extra.get("context_overflow"):
-                row["failure"] = "context_overflow"
-            rows.append(row)
-            if out:
-                with open(out, "a", encoding="utf-8") as f:
-                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        rows += [done[g["id"]] for g in data if g["id"] in done]
+        todo = [g for g in data if g["id"] not in done]
+        for b in range(0, len(todo), batch):
+            chunk = todo[b:b + batch]
+            if len(chunk) > 1 and hasattr(backend, "generate_batch"):
+                gens = backend.generate_batch([pb.messages(g["question"]) for g in chunk])
+            else:
+                gens = []
+                for g in chunk:
+                    if isinstance(backend, OracleBackend):
+                        backend.current = g["sql"]
+                    gens.append(backend.generate(pb.messages(g["question"])))
+            for g, gen in zip(chunk, gens):
+                sql = get_sql(gen.text)
+                row = {"id": g["id"], "item_id": g["item_id"], "split": split, "language": g["language"],
+                       "difficulty": g["difficulty"], "intent": g["intent"], "pred_sql": sql,
+                       "latency_s": round(gen.latency_s, 4), "prompt_tokens": gen.prompt_tokens,
+                       "output_tokens": gen.output_tokens, **gen.extra, **score(con, sql, g)}
+                if gen.extra.get("context_overflow"):
+                    row["failure"] = "context_overflow"
+                rows.append(row)
+                if out:
+                    with open(out, "a", encoding="utf-8") as f:
+                        f.write(json.dumps(row, ensure_ascii=False) + "\n")
     return summarise(rows, backend, shots, config or {})
 
 
