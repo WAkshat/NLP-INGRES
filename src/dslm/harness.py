@@ -75,9 +75,12 @@ class Retriever:
 
 
 class PromptBuilder:
-    def __init__(self, con, shots: int, train: list[dict]):
+    """style "standard": schema + conventions (+ k examples) + question (every comparison uses this).
+    style "qonly": the question alone, for probing models whose context window cannot hold the schema (D-33)."""
+
+    def __init__(self, con, shots: int, train: list[dict], style: str = "standard"):
         schema = json.loads((ROOT / "data/schema/schema.json").read_text(encoding="utf-8"))
-        self.head = f"SCHEMA:\n{compact_schema_prompt(schema, con)}\n\n{CONVENTIONS}\n\n"
+        self.head = "" if style == "qonly" else f"SCHEMA:\n{compact_schema_prompt(schema, con)}\n\n{CONVENTIONS}\n\n"
         self.shots = shots
         self.retriever = Retriever(train) if shots else None
 
@@ -146,25 +149,45 @@ class HFBackend:
             from peft import PeftModel
             self.model = PeftModel.from_pretrained(self.model, adapter)
         self.model.eval()
+        # Pure greedy for every model: drop model-specific sampling / repetition penalties / n-gram blocking from
+        # generation_config.json (e.g. Indus ships no_repeat_ngram_size=3, which would forbid repeated "JOIN ... ON").
+        from transformers import GenerationConfig
+        g = self.model.generation_config
+        self.model.generation_config = GenerationConfig(bos_token_id=g.bos_token_id, eos_token_id=g.eos_token_id or self.tok.eos_token_id,
+                                                        pad_token_id=self.tok.pad_token_id or self.tok.eos_token_id)
+        c = self.model.config
+        self.ctx = getattr(c, "max_position_embeddings", None) or getattr(c, "n_positions", None) or 10 ** 9
+        self.fold_system = None                  # decided on the first prompt: does the chat template keep the system turn?
         self.load_s = round(time.perf_counter() - t0, 1)
         self.weights_mib = round(self.model.get_memory_footprint() / 2 ** 20)
         if device == "cuda":
             torch.cuda.reset_peak_memory_stats()
 
+    def render(self, messages) -> str:
+        def apply(m):
+            try:      # Qwen3-style templates: no reasoning trace; other templates ignore the flag
+                return self.tok.apply_chat_template(m, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+            except TypeError:
+                return self.tok.apply_chat_template(m, tokenize=False, add_generation_prompt=True)
+        sys_msg = messages[0]["content"] if messages[0]["role"] == "system" else None
+        if self.fold_system is None:
+            self.fold_system = bool(sys_msg) and sys_msg[:60] not in apply(messages)
+        if self.fold_system:  # template drops the system turn (e.g. Indus): put the instructions in the user turn
+            messages = [{"role": "user", "content": sys_msg + chr(10) * 2 + messages[1]["content"]}, *messages[2:]]
+        return apply(messages)
+
     def generate(self, messages):
         torch = self.torch
-        try:      # Qwen3-style templates: no reasoning trace; other templates ignore the flag
-            prompt = self.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
-        except TypeError:
-            prompt = self.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        prompt = self.render(messages)
         ids = self.tok(prompt, return_tensors="pt", add_special_tokens=False).to(self.model.device)
         n_in = ids["input_ids"].shape[1]
+        if n_in >= self.ctx - 16:                # never truncate silently: the prompt does not fit the context window
+            return Gen("", 0.0, n_in, 0, {"context_overflow": True})
         if self.device == "cuda":
             torch.cuda.synchronize()
         t0 = time.perf_counter()
         with torch.no_grad():
-            out = self.model.generate(**ids, max_new_tokens=self.max_new, do_sample=False,
-                                      pad_token_id=self.tok.pad_token_id or self.tok.eos_token_id)
+            out = self.model.generate(**ids, max_new_tokens=min(self.max_new, self.ctx - n_in), do_sample=False)
         if self.device == "cuda":
             torch.cuda.synchronize()
         dt = time.perf_counter() - t0
@@ -237,10 +260,10 @@ def score(con, pred_sql: str | None, gold: dict) -> dict:
 
 
 def evaluate(backend, splits: list[str], shots: int = 0, limit: int | None = None, out: Path | None = None,
-             config: dict | None = None) -> dict:
+             config: dict | None = None, style: str = "standard") -> dict:
     con = connect_ro(ROOT / "data/processed/ingres.db")
     train = load_split("train")
-    pb = PromptBuilder(con, shots, train)
+    pb = PromptBuilder(con, shots, train, style)
     for r in train[:WARMUP]:                     # warm-up on TRAIN questions, never measured
         if isinstance(backend, OracleBackend):
             break
@@ -263,6 +286,8 @@ def evaluate(backend, splits: list[str], shots: int = 0, limit: int | None = Non
                    "difficulty": g["difficulty"], "intent": g["intent"], "pred_sql": sql,
                    "latency_s": round(gen.latency_s, 4), "prompt_tokens": gen.prompt_tokens,
                    "output_tokens": gen.output_tokens, **gen.extra, **score(con, sql, g)}
+            if gen.extra.get("context_overflow"):
+                row["failure"] = "context_overflow"
             rows.append(row)
             if out:
                 with open(out, "a", encoding="utf-8") as f:
@@ -289,7 +314,7 @@ def _block(rows: list[dict]) -> dict:
 
 
 def summarise(rows: list[dict], backend, shots: int, config: dict) -> dict:
-    lat = np.array([r["latency_s"] for r in rows])
+    lat = np.array([r["latency_s"] for r in rows if not r.get("context_overflow")])   # overflow rows never ran
     gen_s, out_tok = float(lat.sum()), sum(r["output_tokens"] for r in rows)
     n_correct = sum(r["correct"] for r in rows)
     res = {"config": {**config, "backend": type(backend).__name__, "model": backend.name, "shots": shots,
@@ -302,6 +327,7 @@ def summarise(rows: list[dict], backend, shots: int, config: dict) -> dict:
                      "output_tokens_per_s": round(out_tok / gen_s, 1) if gen_s else None,
                      "mean_prompt_tokens": round(float(np.mean([r["prompt_tokens"] for r in rows])), 1) if rows else None,
                      "hit_max_tokens": sum(bool(r.get("hit_max_tokens")) for r in rows),
+                     "context_overflow": sum(bool(r.get("context_overflow")) for r in rows),
                      "generation_s_per_correct": round(gen_s / n_correct, 3) if n_correct else None},
            "memory": backend.memory()}
     for s in res["by_split"]:

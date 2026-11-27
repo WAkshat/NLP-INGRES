@@ -1,0 +1,140 @@
+{
+ "makers-lab/Indus-1.1B-IT": {
+  "vocab": 32270,
+  "context_window": 1024,
+  "prompt_tokens_k0": {
+   "mean": 5491.9,
+   "max": 5868
+  },
+  "prompt_tokens_k3": {
+   "mean": 6818.1,
+   "max": 8872
+  },
+  "fits_k0_with_512_out": "0/180",
+  "fits_k3_with_512_out": "0/180",
+  "fits_k0_prompt_only": "0/180",
+  "gold_sql_tokens": {
+   "mean": 287.9,
+   "p95": 551,
+   "max": 726
+  },
+  "per_language": {
+   "english": {
+    "tokens_per_word": 6.23,
+    "chars_per_token": 1.04,
+    "lossless_roundtrip": "112/112",
+    "unk_tokens": 0
+   },
+   "hindi": {
+    "tokens_per_word": 1.62,
+    "chars_per_token": 3.34,
+    "lossless_roundtrip": "112/112",
+    "unk_tokens": 0
+   },
+   "hinglish": {
+    "tokens_per_word": 6.03,
+    "chars_per_token": 1.04,
+    "lossless_roundtrip": "112/112",
+    "unk_tokens": 0
+   },
+   "tamil": {
+    "tokens_per_word": 21.62,
+    "chars_per_token": 0.39,
+    "lossless_roundtrip": "112/112",
+    "unk_tokens": 0
+   }
+  }
+ },
+ "Qwen/Qwen2.5-Coder-1.5B-Instruct": {
+  "vocab": 151665,
+  "context_window": 32768,
+  "prompt_tokens_k0": {
+   "mean": 1764.0,
+   "max": 1900
+  },
+  "prompt_tokens_k3": {
+   "mean": 2265.2,
+   "max": 2999
+  },
+  "fits_k0_with_512_out": "180/180",
+  "fits_k3_with_512_out": "180/180",
+  "fits_k0_prompt_only": "180/180",
+  "gold_sql_tokens": {
+   "mean": 91.4,
+   "p95": 192,
+   "max": 244
+  },
+  "per_language": {
+   "english": {
+    "tokens_per_word": 1.96,
+    "chars_per_token": 3.31,
+    "lossless_roundtrip": "112/112",
+    "unk_tokens": 0
+   },
+   "hindi": {
+    "tokens_per_word": 4.96,
+    "chars_per_token": 1.09,
+    "lossless_roundtrip": "112/112",
+    "unk_tokens": 0
+   },
+   "hinglish": {
+    "tokens_per_word": 2.07,
+    "chars_per_token": 3.03,
+    "lossless_roundtrip": "112/112",
+    "unk_tokens": 0
+   },
+   "tamil": {
+    "tokens_per_word": 9.1,
+    "chars_per_token": 0.93,
+    "lossless_roundtrip": "112/112",
+    "unk_tokens": 0
+   }
+  }
+ },
+ "Qwen/Qwen3-4B": {
+  "vocab": 151669,
+  "context_window": 40960,
+  "prompt_tokens_k0": {
+   "mean": 1768.0,
+   "max": 1904
+  },
+  "prompt_tokens_k3": {
+   "mean": 2269.2,
+   "max": 3003
+  },
+  "fits_k0_with_512_out": "180/180",
+  "fits_k3_with_512_out": "180/180",
+  "fits_k0_prompt_only": "180/180",
+  "gold_sql_tokens": {
+   "mean": 91.4,
+   "p95": 192,
+   "max": 244
+  },
+  "per_language": {
+   "english": {
+    "tokens_per_word": 1.96,
+    "chars_per_token": 3.31,
+    "lossless_roundtrip": "112/112",
+    "unk_tokens": 0
+   },
+   "hindi": {
+    "tokens_per_word": 4.96,
+    "chars_per_token": 1.09,
+    "lossless_roundtrip": "112/112",
+    "unk_tokens": 0
+   },
+   "hinglish": {
+    "tokens_per_word": 2.07,
+    "chars_per_token": 3.03,
+    "lossless_roundtrip": "112/112",
+    "unk_tokens": 0
+   },
+   "tamil": {
+    "tokens_per_word": 9.1,
+    "chars_per_token": 0.93,
+    "lossless_roundtrip": "112/112",
+    "unk_tokens": 0
+   }
+  }
+ }
+}

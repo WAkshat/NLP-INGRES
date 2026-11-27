@@ -14,3 +14,4 @@ cache/
 *.log
 dist/
 .venv-dslm/
+experiments/dslm/runs/*.stderr.log

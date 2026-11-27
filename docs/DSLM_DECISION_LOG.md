@@ -20,7 +20,7 @@ partly explained by tokenizer fragmentation.
 | M0 Environment smoke test | **Done 2026-11-27 — pass** |
 | M1 Benchmark v2 (unseen-structure split) + clustered statistics | **Done 2026-11-27** |
 | M2 Shared evaluation harness | **Done 2026-11-27** |
-| M3 Baselines (3 small models × zero/few-shot) + tokenizer inspection | Next |
+| M3 Baselines (3 small models × zero/few-shot) + tokenizer inspection | **Running** (tokenizer inspection done) |
 | M4 QLoRA MVE (r = 16, 3 seeds) | Planned |
 | M5 Ablations: rank, quantisation, CPU/GPU, API reference | Planned |
 | M6 Serving / packaging, only what M5 justifies | Planned |
@@ -59,6 +59,14 @@ partly explained by tokenizer fragmentation.
 | D-28 | 11-27 | **No response cache in the harness; per-question JSONL is resumable instead** | Cached replies would make latency meaningless | Reuse the old response cache | Every latency is real; an interrupted CPU run can resume | Re-running costs GPU time |
 | D-29 | 11-27 | **Self-test backends:** `oracle` (gold SQL) and `null` (no SQL) | A harness bug would silently corrupt every result | Trust the code | **Oracle: 100% EX and 100% validity on all 1,484 v2 questions** (this also proves SQLGlot parses every gold query); null: 0% EX, 100% failure, all `no_sql` | None |
 | D-30 | 11-27 | **API backend deferred to M5** | Needs your authorisation and a budget | Build it now | Nothing paid is run without approval | — |
+| D-31 | 11-27 | **Baselines in 4-bit NF4** for every Transformers model (except the Indus probe, D-33) | QLoRA trains on a 4-bit base, so "base vs fine-tuned" must compare at the same precision; Qwen3-4B in bf16 (about 8 GB) does not fit the 8 GB GPU next to other apps | bf16 where it fits, 4-bit elsewhere (mixed precisions, unfair) | One precision for all; the precision effect itself is measured in M5 (FP16 vs 8-bit vs 4-bit) | Baseline numbers are 4-bit numbers; small models may lose more from 4-bit |
+| D-32 | 11-27 | **Pure greedy decoding for every model:** the model's shipped `generation_config` is replaced (no sampling, no repetition penalty, no n-gram blocking) | Shipped defaults differ and hurt SQL: Qwen2.5-Coder ships `repetition_penalty` 1.1 (penalises repeating `JOIN`, `ON`, table aliases); Indus ships 5-beam sampling with `no_repeat_ngram_size` 3, and its `generation_config.json` is not valid JSON | Use each model's defaults | Same decoding for all; deterministic | Some models may be tuned to need their penalty (not observed) |
+| D-33 | 11-27 | **Indus-1.1B-IT cannot run the shared protocol; it is evaluated with a question-only probe on DEV and excluded from the comparison and from fine-tuning** | Measured: context window **1,024** tokens (GPT-2, learned absolute positions); our zero-shot prompt is **5,492 tokens** in its tokenizer (max 5,868; 6,818 with k = 3); gold SQL alone averages 288 tokens (max 726); English costs 6.23 tokens/word, Tamil 21.6. Model card: pre-trained on 22 B tokens of Hindi and dialects; no code or SQL listed | Truncate the schema (1,024 tokens is about 1,070 English characters: no usable schema fits); extend positions (learned absolute embeddings need retraining); translate the prompt to Hindi (SQL identifiers are English) | Honest: a 0% from an impossible prompt would say nothing about the model. The probe still measures whether it can write SQL at all | The brief asked for Indus as a baseline; it is reported as a measured limitation instead. Its strength (Hindi: 1.62 tokens/word vs 4.96 for Qwen) cannot be used for this task |
+| D-34 | 11-27 | **Fold the system message into the user turn when a chat template drops it** (detected automatically on the first prompt) | Indus's template renders only user/assistant turns, so the SQL instructions would silently disappear | Leave it (instructions lost) | Every model sees the same instructions; Qwen templates keep the system turn and are unchanged; unit-tested | None |
+| D-35 | 11-27 | **A prompt longer than the context window is a failure (`context_overflow`), never silently truncated**; output length is capped at the remaining context | Silent truncation would cut the schema or the question and still produce a score | Truncate from the left | Failures are visible and counted; unit-tested | None |
+| D-36 | 11-27 | **Qwen3-4B in non-thinking mode** (`enable_thinking=False`) | Matches the qwen3:8b reference (thinking off); keeps latency bounded and comparable | Thinking on (much longer outputs) | Comparable latency and output budget | Thinking might raise accuracy; untested (possible M5 ablation) |
+| D-37 | 11-27 | **Larger reference model = qwen3:8b in Ollama (Q4_K_M) with the same prompt**; the paid API reference stays in M5 | The 8B model already runs locally and is the earlier project's model | API now (needs approval) | Free; same harness | GGUF in Ollama vs bitsandbytes in Transformers: two different runtimes (speed and memory not directly comparable) |
+| D-38 | 11-27 | **Licences checked before use:** Qwen2.5-Coder-1.5B-Instruct and Qwen3-4B are Apache-2.0; Indus-1.1B-IT is **OSL-3.0** | The brief requires a licence check before distributing modified weights | — | Fine-tuned Qwen adapters can be shared under Apache-2.0 terms. OSL-3.0 is copyleft and treats network deployment as distribution, so modified Indus weights would have to be released under OSL-3.0 with source; we do not modify Indus | The separate licence agreement document in `nickmalhotra/ProjectIndus` was not reviewed |
 
 ## Measurements
 
@@ -153,12 +161,38 @@ question (resumable), a summary JSON, and one line in `experiments/dslm/runs_ind
 Note on O-1: plain 4-bit inference ran at 33.0 tok/s here vs 17.0 tok/s in M0; M0 generated with the LoRA and
 k-bit-training wrappers still attached (likely cause, not isolated).
 
+### M3 tokenizer inspection: `experiments/dslm/m3_tokenizers.json`
+
+Command: `.venv-dslm\Scripts\python scripts\dslm\m3_tokenizers.py`. Prompt lengths use each model's own chat template, on the
+180 DEV_v2 questions. Revisions: Qwen2.5-Coder-1.5B-Instruct `2e1fd397ee`, Qwen3-4B `1cfa9a7208`, Indus-1.1B-IT `7474839a8f`.
+
+| | Indus-1.1B-IT | Qwen2.5-Coder-1.5B-Instruct | Qwen3-4B |
+|---|---|---|---|
+| Architecture / context window | GPT-2, **1,024** | Qwen2, 32,768 | Qwen3, 40,960 |
+| Vocabulary | 32,270 | 151,665 | 151,669 |
+| Prompt tokens, zero-shot (mean / max) | **5,492 / 5,868** | 1,764 / 1,900 | 1,768 / 1,904 |
+| Prompt tokens, k = 3 (mean / max) | 6,818 / 8,872 | 2,265 / 2,999 | 2,269 / 3,003 |
+| DEV prompts that fit with 512 output tokens | **0 / 180** | 180 / 180 | 180 / 180 |
+| Gold SQL tokens (mean / p95 / max) | 288 / 551 / 726 | 91 / 192 / 244 | 91 / 192 / 244 |
+| Tokens per word: English / Hindi / Hinglish / Tamil | 6.23 / **1.62** / 6.03 / 21.62 | 1.96 / 4.96 / 2.07 / 9.10 | same as Qwen2.5 |
+| Characters per token: English / Hindi / Hinglish / Tamil | 1.04 / 3.34 / 1.04 / 0.39 | 3.31 / 1.09 / 3.03 / 0.93 | same |
+| Lossless encode/decode (TRAIN questions, each language) | 112/112 | 112/112 | 112/112 |
+
+Reading: Indus's tokenizer is the most efficient for Hindi (1.62 tokens/word, about 3x better than Qwen) but splits
+English and SQL into almost single characters (1.04 characters per token) and Tamil into bytes (0.39). For a task whose
+schema and output are English SQL, the context window is exhausted before the question is reached. Qwen2.5 and Qwen3
+share one tokenizer; Hindi costs them 2.5x and Tamil 4.6x the tokens of English.
+
+Indus sanity check: on its own model-card example (a Hindi question about India's Prime Minister) it answers correctly in
+Hindi, so the model loads and decodes correctly; on an 8-question question-only SQL probe it produced repetitive
+non-SQL text (0 SQL statements). Full DEV probe results below once run.
+
 ## Open issues
 
 | # | Issue | Plan |
 |---|---|---|
 | O-1 | bitsandbytes 4-bit generation is slower than GGUF: 33.0 tok/s for the 1.5B model (M2; 17.0 in M0 with training wrappers) vs 55.5 tok/s for the 8B GGUF in Ollama. bitsandbytes is a training format, not a serving format | M5 compares deployment formats separately (merged LoRA → FP16 / GGUF); accuracy and latency must name the runtime |
 | O-2 | Only 153 unique TRAIN SQL queries | M4 data-scaling curve (153 / ≈ 300 / ≈ 600 items, generator restricted to TRAIN question types and non-TEST places) |
-| O-3 | Indus-1.1B-IT architecture, tokenizer, context length, Tamil support and licence unverified | M3, licence checked before any modified weights are shared |
+| O-3 | ~~Indus-1.1B-IT unverified~~ Resolved in M3: 1,024-token context, OSL-3.0, Hindi-only pre-training (D-33, D-38) | — |
 | O-4 | TRAIN v2 has 112 unique items (448 questions): even less data for fine-tuning | M4 data-scaling curve, generator restricted to TRAIN_v2 intents and non-test places |
 | O-5 | Unseen set is 33% multi-hop vs 6% for seen TEST | Report every seen/unseen comparison overall **and** per difficulty |

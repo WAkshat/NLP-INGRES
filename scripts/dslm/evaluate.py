@@ -24,6 +24,7 @@ ap.add_argument("--quant", default="bf16", choices=["fp32", "fp16", "bf16", "8bi
 ap.add_argument("--device", default="cuda", choices=["cuda", "cpu"])
 ap.add_argument("--adapter")
 ap.add_argument("--shots", type=int, default=0)
+ap.add_argument("--prompt", default="standard", choices=["standard", "qonly"])
 ap.add_argument("--splits", nargs="+", default=["dev"])
 ap.add_argument("--limit", type=int, help="first N questions per split (smoke tests only)")
 ap.add_argument("--name")
@@ -43,8 +44,8 @@ name = a.name or f"{a.backend}_{(a.model or '').replace('/', '_').replace(':', '
 H.RUNS.mkdir(parents=True, exist_ok=True)
 out = None if a.no_save else H.RUNS / f"{name}.jsonl"
 config = {"name": name, "quant": a.quant if a.backend == "hf" else None, "device": a.device if a.backend == "hf" else None,
-          "adapter": a.adapter, "splits": a.splits, "limit": a.limit}
-res = H.evaluate(backend, a.splits, a.shots, a.limit, out, config)
+          "adapter": a.adapter, "splits": a.splits, "limit": a.limit, "prompt": a.prompt}
+res = H.evaluate(backend, a.splits, a.shots, a.limit, out, config, a.prompt)
 if not a.no_save:
     (H.RUNS / f"{name}.summary.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     with open(H.RUNS.parent / "runs_index.jsonl", "a", encoding="utf-8") as f:
