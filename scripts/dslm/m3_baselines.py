@@ -22,7 +22,7 @@ RUNS = [
     ("m3_ollama_qwen3_8b_k0", ["--backend", "ollama", "--model", "qwen3:8b", "--shots", "0", "--splits", *ALL]),
     ("m3_ollama_qwen3_8b_k3", ["--backend", "ollama", "--model", "qwen3:8b", "--shots", "3", "--splits", *ALL]),
     ("m3_qwen3_4b_4bit_k0", ["--backend", "hf", "--model", "Qwen/Qwen3-4B", "--quant", "4bit", "--shots", "0", "--splits", "dev", "test_seen", "test_unseen", "--batch", "8"]),
-    ("m3_qwen3_4b_4bit_k3", ["--backend", "hf", "--model", "Qwen/Qwen3-4B", "--quant", "4bit", "--shots", "3", "--splits", *ALL, "--batch", "8"]),
+    ("m3_qwen3_4b_4bit_k3", ["--backend", "hf", "--model", "Qwen/Qwen3-4B", "--quant", "4bit", "--shots", "3", "--splits", *ALL, "--batch", "4"]),
 ]
 
 
