@@ -20,8 +20,8 @@ partly explained by tokenizer fragmentation.
 | M0 Environment smoke test | **Done 2026-11-27 — pass** |
 | M1 Benchmark v2 (unseen-structure split) + clustered statistics | **Done 2026-11-27** |
 | M2 Shared evaluation harness | **Done 2026-11-27** |
-| M3 Baselines (3 small models × zero/few-shot) + tokenizer inspection | **Running** (tokenizer inspection done) |
-| M4 QLoRA MVE (r = 16, 3 seeds) | Planned |
+| M3 Baselines (3 small models × zero/few-shot) + tokenizer inspection | **Done 2026-11-29** |
+| M4 QLoRA MVE (r = 16, 3 seeds) | Next |
 | M5 Ablations: rank, quantisation, CPU/GPU, API reference | Planned |
 | M6 Serving / packaging, only what M5 justifies | Planned |
 
@@ -67,6 +67,10 @@ partly explained by tokenizer fragmentation.
 | D-36 | 11-27 | **Qwen3-4B in non-thinking mode** (`enable_thinking=False`) | Matches the qwen3:8b reference (thinking off); keeps latency bounded and comparable | Thinking on (much longer outputs) | Comparable latency and output budget | Thinking might raise accuracy; untested (possible M5 ablation) |
 | D-37 | 11-27 | **Larger reference model = qwen3:8b in Ollama (Q4_K_M) with the same prompt**; the paid API reference stays in M5 | The 8B model already runs locally and is the earlier project's model | API now (needs approval) | Free; same harness | GGUF in Ollama vs bitsandbytes in Transformers: two different runtimes (speed and memory not directly comparable) |
 | D-38 | 11-27 | **Licences checked before use:** Qwen2.5-Coder-1.5B-Instruct and Qwen3-4B are Apache-2.0; Indus-1.1B-IT is **OSL-3.0** | The brief requires a licence check before distributing modified weights | — | Fine-tuned Qwen adapters can be shared under Apache-2.0 terms. OSL-3.0 is copyleft and treats network deployment as distribution, so modified Indus weights would have to be released under OSL-3.0 with source; we do not modify Indus | The separate licence agreement document in `nickmalhotra/ProjectIndus` was not reviewed |
+| D-39 | 11-27 | **Batched generation for Transformers models** (8 prompts per call, left padding); latency in these runs = batch time / batch size | Single-prompt generation would have taken about 6 h for M3 | Unbatched; fewer runs | **Identical SQL on 32/32 check questions; 3.5x faster** (0.92 vs 3.22 s per question) | HF "latency" in M3 is throughput, not single-request latency, and is not comparable with Ollama's (single requests). Real p50/p95 latency is measured in M5 |
+| D-40 | 11-29 | **Qwen3-4B zero-shot run on DEV and the two test splits only** (no hard splits) | Time (saved about 15 min); zero-shot is the least informative configuration | Full run | Faster | Noise-robustness table has no Qwen3-4B zero-shot row |
+| D-41 | 11-29 | **Qwen3-4B with k = 3 at batch 4, not 8** | At batch 8, 8 prompts of about 2,260 tokens filled the 8 GB GPU (7.7 GB in use, other apps hold about 2.4 GB) and generation slowed to **11.8 s/question** with no runaway outputs, consistent with spilling into shared system memory | Keep batch 8 | **2.64 s/question (4.5x faster)**; batch size does not change outputs (D-39 check) | Batch size now differs between runs (latency comparison already excluded by D-39) |
+| D-42 | 11-29 | **Recommended M4 model: Qwen3-4B** (best small model), with Qwen2.5-Coder-1.5B as the fallback if QLoRA does not fit in memory | Qwen3-4B beats Qwen2.5-Coder-1.5B at k = 3 on both test splits (+21.3 points seen, p = 1e-5; +14.0 unseen, p = 9e-5). The brief asks to adapt "the best small model" | Fine-tune the 1.5B model as originally planned (cheaper, but starts 21 points lower) | Fine-tuning starts from the strongest base | 4B inference already peaks at 5.2 GB VRAM; QLoRA memory must be checked first (M4 step 1) |
 
 ## Measurements
 
@@ -184,8 +188,82 @@ schema and output are English SQL, the context window is exhausted before the qu
 share one tokenizer; Hindi costs them 2.5x and Tamil 4.6x the tokens of English.
 
 Indus sanity check: on its own model-card example (a Hindi question about India's Prime Minister) it answers correctly in
-Hindi, so the model loads and decodes correctly; on an 8-question question-only SQL probe it produced repetitive
-non-SQL text (0 SQL statements). Full DEV probe results below once run.
+Hindi, so the model loads and decodes correctly; on the 40-question question-only SQL probe it produced no SQL
+(results in the M3 baselines section).
+
+### M3 baselines: `experiments/dslm/m3_report.json`, `experiments/dslm/m3_errors.json`
+
+Commands: `scripts/dslm/m3_baselines.py` (queue), `scripts/dslm/m3_report.py`, `scripts/dslm/m3_errors.py`. Same prompt for
+every model (D-21), greedy (D-32), 512 output tokens, 4-bit NF4 for Transformers models (D-31), qwen3:8b Q4_K_M in Ollama.
+EX with item-clustered 95% CIs.
+
+| Model | k | DEV (180) | test_seen (268) | test_unseen (328) | hard_seen (196) | hard_unseen (64) | Valid SQL, test |
+|---|---|---|---|---|---|---|---|
+| Qwen2.5-Coder-1.5B | 0 | 4.4 | 1.9 [0.0, 4.5] | 2.4 [0.9, 4.3] | 0.0 | 1.6 | 39% |
+| Qwen2.5-Coder-1.5B | 3 | 38.9 | 26.1 [19.4, 32.8] | 8.2 [5.2, 11.6] | 16.3 | 10.9 | 81% |
+| Qwen3-4B | 0 | 26.1 | 25.4 [17.5, 34.3] | 14.6 [10.1, 20.1] | — (D-40) | — | 84% |
+| **Qwen3-4B** | **3** | 64.4 | **47.4 [39.5, 55.2]** | **22.3 [16.2, 28.7]** | 35.2 | 12.5 | 92% |
+| qwen3:8b (reference) | 0 | 25.6 | 20.5 [13.8, 28.0] | 16.8 [11.0, 23.2] | 13.3 | 18.8 | 91% |
+| qwen3:8b (reference) | 3 | 71.7 | 56.0 [47.4, 65.3] | 30.2 [23.2, 37.5] | 38.8 | 26.6 | 93% |
+| Indus-1.1B-IT | probe | 0/40 SQL statements (26 of 40 hit the 512-token limit) | | | | | 0% |
+
+Paired tests (item-clustered permutation; wins/losses; difference in points with 95% CI):
+
+| Comparison | Split | W/L | Difference | p |
+|---|---|---|---|---|
+| Qwen2.5-Coder-1.5B k3 vs k0 | seen | 65/0 | +24.2 [+18.7, +30.6] | 1e-5 |
+| Qwen2.5-Coder-1.5B k3 vs k0 | unseen | 22/3 | +5.8 [+3.1, +8.8] | 1.2e-4 |
+| Qwen3-4B k3 vs k0 | seen | 75/16 | +22.0 [+13.1, +30.6] | 1e-5 |
+| Qwen3-4B k3 vs k0 | unseen | 51/26 | +7.6 [+1.8, +13.7] | 0.016 |
+| qwen3:8b k3 vs k0 | seen | 104/9 | +35.5 [+26.5, +44.8] | 1e-5 |
+| qwen3:8b k3 vs k0 | unseen | 55/11 | +13.4 [+8.8, +18.6] | 1e-5 |
+| Qwen3-4B vs Qwen2.5-Coder-1.5B (k3) | seen | 71/14 | +21.3 [+14.2, +28.4] | 1e-5 |
+| Qwen3-4B vs Qwen2.5-Coder-1.5B (k3) | unseen | 63/17 | +14.0 [+7.9, +20.4] | 9e-5 |
+| qwen3:8b vs Qwen3-4B (k3) | seen | 40/17 | +8.6 [+2.6, +14.6] | 0.012 |
+| qwen3:8b vs Qwen3-4B (k3) | unseen | 50/24 | +7.9 [+3.1, +13.4] | 0.0056 |
+
+By language (test_seen + test_unseen, 149 questions each), k = 3:
+
+| Model | English | Hindi | Hinglish | Tamil |
+|---|---|---|---|---|
+| Qwen2.5-Coder-1.5B | 26.2 | 14.1 | 19.5 | 5.4 |
+| Qwen3-4B | 43.0 | 29.5 | 34.2 | 27.5 |
+| qwen3:8b | 45.6 | 38.3 | 43.0 | 40.3 |
+
+Valid-but-wrong answers on the two test splits, by first matching cause (`m3_errors.py`):
+
+| Model (k = 3) | Valid but wrong | Wrong year set | Gold place spelling missing | Other (logic, column, aggregation) |
+|---|---|---|---|---|
+| Qwen2.5-Coder-1.5B | 383 | 119 | 133 | 131 |
+| Qwen3-4B | 348 | 44 | 93 | 211 |
+| qwen3:8b | 307 | 31 | 88 | 188 |
+
+Speed and memory (Transformers latencies are batched throughput, D-39; not comparable with Ollama):
+
+| Model | k | Time per question | Output tok/s | Peak VRAM | Hit 512-token limit |
+|---|---|---|---|---|---|
+| Qwen2.5-Coder-1.5B | 0 / 3 | 1.74 / 0.71 s (batch 8) | 128.7 / 126.1 | 2,535 / 3,358 MiB | 189 / 2 of 1,036 |
+| Qwen3-4B | 0 / 3 | 3.76 (batch 8) / 2.64 s (batch 4) | 37.0 / 33.4 | 5,923 / 5,187 MiB | 11 / 0 |
+| qwen3:8b (Ollama) | 0 / 3 | p50 1.88 / 1.71 s (single requests) | 68.5 / 55.0 | about 7.2 GB GPU in use (all apps) | 12 / 4 |
+
+**Findings**
+1. **H1 supported for every model:** retrieved examples help on both splits (all p <= 0.016), but the gain on unseen
+   structures is 3 to 4x smaller than on seen ones (e.g. Qwen3-4B +22.0 vs +7.6). Examples mostly help by showing a
+   near-identical query, which is what fine-tuning will also learn: the seen/unseen gap is the thing to watch in M4.
+2. **Every model roughly halves from seen to unseen structures** (Qwen3-4B 47.4 -> 22.3; qwen3:8b 56.0 -> 30.2).
+3. **Size helps and the ranking is significant:** 1.5B < 4B < 8B at k = 3 on both splits. The 4B model is 8.6 points
+   below the 8B reference on seen structures at about half the weight memory.
+4. **H5 supported in direction:** Hindi and Tamil trail English for every model; the gap shrinks with size (Tamil -20.8
+   points for 1.5B, -15.5 for 4B, -5.3 for 8B vs English). The tokenizer link (Qwen spends 4.6x more tokens on Tamil) is
+   a plausible cause, not tested.
+5. **Zero-shot is not a usable baseline for small models:** Qwen2.5-Coder-1.5B writes valid SQL for only 39% of
+   questions and 189 of 1,036 answers run to the token limit.
+6. **Error mix:** the 1.5B model fails evenly on years, place spellings and logic; for 4B and 8B, logic errors dominate
+   (61% of Qwen3-4B's wrong answers). The pipeline's year rule and value snapping would fix the first two kinds, which is
+   why the full system reached 81.3% on v1 TEST while the bare 8B model reaches 56.0% here (different split; not a paired
+   comparison).
+7. **Indus-1.1B-IT** wrote no SQL in 40 question-only attempts; Qwen2.5-Coder-1.5B under the same prompt wrote SQL for
+   40/40 (38 parse). With no schema, neither can execute correctly, as expected.
 
 ## Open issues
 

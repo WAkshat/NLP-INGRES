@@ -1,0 +1,187 @@
+{
+ "config": {
+  "name": "m3_probe_indus11b_bf16_qonly",
+  "quant": "bf16",
+  "device": "cuda",
+  "adapter": null,
+  "splits": [
+   "dev"
+  ],
+  "limit": 40,
+  "prompt": "qonly",
+  "batch": 8,
+  "backend": "HFBackend",
+  "model": "makers-lab/Indus-1.1B-IT",
+  "shots": 0,
+  "max_new_tokens": 512,
+  "decoding": "greedy",
+  "seed": 0,
+  "retriever": null
+ },
+ "env": {
+  "python": "3.12.10",
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+  "packages": {
+   "torch": "2.11.0+cu128",
+   "transformers": "5.24.1",
+   "peft": "0.22.0",
+   "bitsandbytes": "0.50.2",
+   "sqlglot": "30.35.0"
+  },
+  "gpu_used_mib_at_end": 3722,
+  "git_commit": "88be5bd",
+  "gpu": "NVIDIA GeForce RTX 5060, 621.01, 8151 MiB"
+ },
+ "overall": {
+  "n": 40,
+  "items": 10,
+  "ex": 0.0,
+  "ex_ci_cluster": [
+   0.0,
+   0.0
+  ],
+  "validity": 0.0,
+  "failure_rate": 100.0,
+  "failures": {
+   "no_sql": 40
+  }
+ },
+ "by_split": {
+  "dev": {
+   "n": 40,
+   "items": 10,
+   "ex": 0.0,
+   "ex_ci_cluster": [
+    0.0,
+    0.0
+   ],
+   "validity": 0.0,
+   "failure_rate": 100.0,
+   "failures": {
+    "no_sql": 40
+   }
+  }
+ },
+ "by_split_language": {
+  "dev": {
+   "english": {
+    "n": 10,
+    "items": 10,
+    "ex": 0.0,
+    "ex_ci_cluster": [
+     0.0,
+     0.0
+    ],
+    "validity": 0.0,
+    "failure_rate": 100.0,
+    "failures": {
+     "no_sql": 10
+    }
+   },
+   "hindi": {
+    "n": 10,
+    "items": 10,
+    "ex": 0.0,
+    "ex_ci_cluster": [
+     0.0,
+     0.0
+    ],
+    "validity": 0.0,
+    "failure_rate": 100.0,
+    "failures": {
+     "no_sql": 10
+    }
+   },
+   "hinglish": {
+    "n": 10,
+    "items": 10,
+    "ex": 0.0,
+    "ex_ci_cluster": [
+     0.0,
+     0.0
+    ],
+    "validity": 0.0,
+    "failure_rate": 100.0,
+    "failures": {
+     "no_sql": 10
+    }
+   },
+   "tamil": {
+    "n": 10,
+    "items": 10,
+    "ex": 0.0,
+    "ex_ci_cluster": [
+     0.0,
+     0.0
+    ],
+    "validity": 0.0,
+    "failure_rate": 100.0,
+    "failures": {
+     "no_sql": 10
+    }
+   }
+  }
+ },
+ "by_split_difficulty": {
+  "dev": {
+   "cross_year": {
+    "n": 8,
+    "items": 2,
+    "ex": 0.0,
+    "ex_ci_cluster": [
+     0.0,
+     0.0
+    ],
+    "validity": 0.0,
+    "failure_rate": 100.0,
+    "failures": {
+     "no_sql": 8
+    }
+   },
+   "filtered_aggregate": {
+    "n": 20,
+    "items": 5,
+    "ex": 0.0,
+    "ex_ci_cluster": [
+     0.0,
+     0.0
+    ],
+    "validity": 0.0,
+    "failure_rate": 100.0,
+    "failures": {
+     "no_sql": 20
+    }
+   },
+   "multi_hop": {
+    "n": 12,
+    "items": 3,
+    "ex": 0.0,
+    "ex_ci_cluster": [
+     0.0,
+     0.0
+    ],
+    "validity": 0.0,
+    "failure_rate": 100.0,
+    "failures": {
+     "no_sql": 12
+    }
+   }
+  }
+ },
+ "speed": {
+  "latency_p50_s": 5.569,
+  "latency_p95_s": 5.93,
+  "output_tokens_per_s": 89.9,
+  "mean_prompt_tokens": 416.6,
+  "hit_max_tokens": 26,
+  "context_overflow": 0,
+  "generation_s_per_correct": null
+ },
+ "memory": {
+  "weights_mib": 2243,
+  "load_s": 2.4,
+  "peak_ram_mib": 1411,
+  "peak_vram_mib": 2409
+ }
+}

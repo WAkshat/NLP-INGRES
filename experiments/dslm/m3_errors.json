@@ -1,0 +1,20 @@
+{
+ "qwen25c15_4bit_k3": {
+  "valid_but_wrong": 383,
+  "place": 133,
+  "other": 131,
+  "year": 119
+ },
+ "qwen3_4b_4bit_k3": {
+  "valid_but_wrong": 348,
+  "other": 211,
+  "place": 93,
+  "year": 44
+ },
+ "ollama_qwen3_8b_k3": {
+  "valid_but_wrong": 307,
+  "other": 188,
+  "place": 88,
+  "year": 31
+ }
+}

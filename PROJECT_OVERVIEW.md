@@ -257,7 +257,7 @@ Ludhiana district in 2024-25?")
 | `scripts/benchmark_perf.py` | `experiments/perf/*.json` (latency, throughput, memory) | 12 |
 | `reports/midterm/build_report.py`, `build_ppt.py` | mid-term `.docx` and `.pptx` | — |
 
-### 5.4 Tests (`tests/`, 85 in total; 15 DSLM tests need `.venv-dslm`)
+### 5.4 Tests (`tests/`, 88 in total; 18 DSLM tests need `.venv-dslm`)
 `test_db_against_published.py` (our DB = government figures), `test_safe_sql.py` (13 injection/write attempts blocked),
 `test_benchmark.py`, `test_crosswalk.py`, `test_ingestion.py`, `test_execution.py`, `test_linking_and_resolution.py`, `test_tokenization.py`, `test_grounding.py` (Indic digits, lakh, conversions, regressions),
 `test_pipeline.py` (repair loop with a fake LLM), `test_modernization.py` (Tamil romanisation, year rule, value snapping, error
@@ -523,7 +523,13 @@ latency and memory cost? Full plan, hypotheses and every decision with its pros 
   from TRAIN_v2 by base e5) and reports EX, SQLGlot validity, failure types, p50/p95 latency, tokens/s, peak RAM/VRAM and
   generation seconds per correct answer, with item-clustered CIs per split, language and difficulty. Self-tests: gold SQL
   scores 100% on all 1,484 v2 questions; an empty model scores 0%. Smoke runs on both backends passed (not results).
-- Next: M3 — baselines for the small models (zero-shot vs few-shot) and tokenizer inspection, including Indus-1.1B-IT.
+- **M3 baselines and tokenizer inspection: done.** Indus-1.1B-IT cannot run the task: 1,024-token context vs a
+  5,492-token prompt in its tokenizer (English costs 6.2 tokens/word; Hindi-only pre-training); it wrote no SQL in a
+  40-question probe. Execution accuracy, same prompt for all, k = 3 retrieved examples (seen / unseen structures):
+  Qwen2.5-Coder-1.5B 26.1% / 8.2%; **Qwen3-4B 47.4% / 22.3%**; qwen3:8b reference 56.0% / 30.2%. Examples help every model
+  (all p <= 0.016) but 3-4x less on unseen structures; every model roughly halves on unseen structures. Tamil trails
+  English by 21 points (1.5B), 16 (4B), 5 (8B). Recommended fine-tuning base: Qwen3-4B. Evidence: `experiments/dslm/m3_report.json`.
+- Next: M4 — QLoRA fine-tuning (MVE), after checking that Qwen3-4B training fits in 8 GB.
 
 ---
 
