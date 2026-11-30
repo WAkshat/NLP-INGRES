@@ -21,7 +21,7 @@ partly explained by tokenizer fragmentation.
 | M1 Benchmark v2 (unseen-structure split) + clustered statistics | **Done 2026-11-27** |
 | M2 Shared evaluation harness | **Done 2026-11-27** |
 | M3 Baselines (3 small models × zero/few-shot) + tokenizer inspection | **Done 2026-11-29** |
-| M4 QLoRA MVE (r = 16, 3 seeds) | Next |
+| M4 QLoRA MVE (r = 16, 3 seeds) | **Running** (seed 0) |
 | M5 Ablations: rank, quantisation, CPU/GPU, API reference | Planned |
 | M6 Serving / packaging, only what M5 justifies | Planned |
 
@@ -71,6 +71,11 @@ partly explained by tokenizer fragmentation.
 | D-40 | 11-29 | **Qwen3-4B zero-shot run on DEV and the two test splits only** (no hard splits) | Time (saved about 15 min); zero-shot is the least informative configuration | Full run | Faster | Noise-robustness table has no Qwen3-4B zero-shot row |
 | D-41 | 11-29 | **Qwen3-4B with k = 3 at batch 4, not 8** | At batch 8, 8 prompts of about 2,260 tokens filled the 8 GB GPU (7.7 GB in use, other apps hold about 2.4 GB) and generation slowed to **11.8 s/question** with no runaway outputs, consistent with spilling into shared system memory | Keep batch 8 | **2.64 s/question (4.5x faster)**; batch size does not change outputs (D-39 check) | Batch size now differs between runs (latency comparison already excluded by D-39) |
 | D-42 | 11-29 | **Recommended M4 model: Qwen3-4B** (best small model), with Qwen2.5-Coder-1.5B as the fallback if QLoRA does not fit in memory | Qwen3-4B beats Qwen2.5-Coder-1.5B at k = 3 on both test splits (+21.3 points seen, p = 1e-5; +14.0 unseen, p = 9e-5). The brief asks to adapt "the best small model" | Fine-tune the 1.5B model as originally planned (cheaper, but starts 21 points lower) | Fine-tuning starts from the strongest base | 4B inference already peaks at 5.2 GB VRAM; QLoRA memory must be checked first (M4 step 1) |
+| D-43 | 11-30 | **Own training loop** (`src/dslm/train.py`), not TRL `SFTTrainer` (closes D-09) | Every step must be defensible: example construction, masking, loss, schedule | TRL `SFTTrainer` (less code, but hides masking and loss normalisation) | About 120 lines, all visible; answer-only loss **unit-tested against the library's masked-label loss** (`tests/test_dslm_m4.py`) | No sequence packing or distributed training (not needed on one GPU) |
+| D-44 | 11-30 | **Answer-only loss with `logits_to_keep`, and no fp32 up-casting of the base model** | Measured: with peft's `prepare_model_for_kbit_training`, peak VRAM was 6,710 MiB (other apps held 1,762 MiB of 8,123), i.e. past the card, at **80.2 s/step**. That helper casts every non-quantised weight to fp32, including Qwen3-4B's 389M-parameter tied embedding | Keep the helper; shorter prompts | **Peak VRAM 5,471 MiB (-1,239 MiB); 56.2 s/step (-30%)**; the 151k-way softmax is computed only for the ~97 answer positions, not the ~1,766 prompt positions | Norm layers stay in bf16 (the helper's fp32 norms are a stability measure; no instability seen in the smoke run) |
+| D-45 | 11-30 | **Training example = the exact evaluation prompt (k = 0) + "```sql\n<gold SQL>\n```" + end-of-turn token; TRAIN_v2 only (448 examples)** | Base and fine-tuned models then differ only in their weights, so "base vs fine-tuned" is a clean comparison; the end-of-turn token teaches the model to stop (zero-shot base runs often hit the 512-token limit) | Train with retrieved examples in the prompt (longer sequences, slower); schema-free prompt (faster, but changes two things at once) | Clean comparison; no new prompt format | 95% of each sequence is the same schema prefix (1,766 of ~1,862 tokens): most compute is spent re-reading it |
+| D-46 | 11-30 | **Hyper-parameters:** LoRA r = 16, alpha = 32, dropout 0.05 on all 7 projections (33,030,144 trainable parameters); AdamW lr 2e-4, no weight decay, 10% linear warm-up then linear decay, clip 1.0, effective batch 8 (micro-batch 1); **2 epochs, adapter saved per epoch, epoch chosen by DEV EX** | Standard QLoRA settings (D-07); 2 not 3 epochs because one epoch takes about 52 min here and the loss falls from 1.25 to 0.23 within 3 steps, so the model learns the format fast and a 3rd pass over only 112 distinct queries mostly risks memorising | Tune lr / epochs on DEV (several hours per trial) | One pre-declared configuration; DEV-only selection, tests run once | Not tuned; rank is varied in M5 |
+| D-47 | 11-30 | **Seed 0 first; seeds 1 and 2 after reviewing it** | One seed takes about 2.5 h (train about 1.75 h + evaluation); the brief's 3 seeds would take about 7.5 h | Launch all 3 at once | Results and problems seen after 2.5 h, not 7.5 h | A single seed cannot show run-to-run variance; reported as such until seeds 1-2 run |
 
 ## Measurements
 
@@ -264,6 +269,18 @@ Speed and memory (Transformers latencies are batched throughput, D-39; not compa
    comparison).
 7. **Indus-1.1B-IT** wrote no SQL in 40 question-only attempts; Qwen2.5-Coder-1.5B under the same prompt wrote SQL for
    40/40 (38 parse). With no schema, neither can execute correctly, as expected.
+
+### M4 QLoRA memory and speed check: `experiments/dslm/train_logs/smoke_qwen3_4b.json`
+
+Qwen3-4B, 4-bit NF4 base, LoRA r = 16 (33,030,144 trainable parameters), sequences of mean 1,862 tokens (prompt 1,765.5 +
+answer 96.6; max 2,128), micro-batch 1, gradient checkpointing.
+
+| Setup | Peak VRAM (this process) | Other apps on the GPU | Time per optimiser step (8 examples) |
+|---|---|---|---|
+| with `prepare_model_for_kbit_training` (fp32 up-cast) | 6,710 MiB | 1,762 MiB | 80.2 s |
+| **without it (D-44)** | **5,471 MiB** | 268 MiB | **56.2 s** |
+
+Loss over the first 3 steps of the second check: 1.251 -> 0.635 -> 0.230.
 
 ## Open issues
 
