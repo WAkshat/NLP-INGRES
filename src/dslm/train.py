@@ -47,7 +47,7 @@ def answer_loss(model, p_ids: list[int], a_ids: list[int], torch):
 
 def train(model_id: str, out_dir: Path, seed: int = 0, epochs: int = 3, r: int = 16, alpha: int = 32,
           dropout: float = 0.05, lr: float = 2e-4, accum: int = 8, max_steps: int | None = None,
-          train_rows: list[dict] | None = None, log_every: int = 1) -> dict:
+          train_rows: list[dict] | None = None, log_every: int = 1, ckpt_every: int = 8) -> dict:
     import numpy as np
     import torch
     from peft import LoraConfig, get_peft_model
@@ -87,10 +87,27 @@ def train(model_id: str, out_dir: Path, seed: int = 0, epochs: int = 3, r: int =
     model.train()
     torch.cuda.reset_peak_memory_stats()
     step, t0 = 0, time.perf_counter()
+    # Resume (D-48): adapter + optimiser + scheduler + step saved every `ckpt_every` steps. The data order is a pure
+    # function of (seed, epoch), so completed steps are skipped exactly. Dropout masks after a resume differ from an
+    # uninterrupted run (RNG state not restored): resumed runs are close to, not bit-identical with, uninterrupted ones.
+    latest, done_steps = out_dir / "latest", 0
+    if (latest / "state.pt").exists() and not max_steps:
+        from peft import set_peft_model_state_dict
+        from safetensors.torch import load_file
+        set_peft_model_state_dict(model, load_file(str(latest / "adapter_model.safetensors")))
+        st = torch.load(latest / "state.pt", weights_only=False)
+        opt.load_state_dict(st["opt"])
+        sched.load_state_dict(st["sched"])
+        done_steps, log["steps"], log["epochs_done"] = st["step"], st["steps"], st["epochs_done"]
+        log["resumed_at_steps"] = st.get("resumed_at_steps", []) + [done_steps]
+        t0 -= st["elapsed_s"]
     for epoch in range(1, epochs + 1):
         order = list(range(len(data)))
         random.Random(seed * 1000 + epoch).shuffle(order)
         for b in range(0, len(order), accum):
+            if step < done_steps:                     # already trained before the interruption
+                step += 1
+                continue
             chunk = order[b:b + accum]
             loss_sum = 0.0
             for i in chunk:
@@ -106,9 +123,15 @@ def train(model_id: str, out_dir: Path, seed: int = 0, epochs: int = 3, r: int =
                 log["steps"].append({"step": step, "epoch": epoch, "loss": round(loss_sum, 4),
                                      "grad_norm": round(float(gnorm), 3), "lr": round(sched.get_last_lr()[0], 7),
                                      "elapsed_s": round(time.perf_counter() - t0, 1)})
+                (out_dir / "train_log.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
+            if not max_steps and step % ckpt_every == 0:
+                model.save_pretrained(latest)
+                torch.save({"opt": opt.state_dict(), "sched": sched.state_dict(), "step": step, "steps": log["steps"],
+                            "epochs_done": log["epochs_done"], "elapsed_s": time.perf_counter() - t0,
+                            "resumed_at_steps": log.get("resumed_at_steps", [])}, latest / "state.pt")
             if max_steps and step >= max_steps:
                 break
-        if not max_steps:
+        if not max_steps and not (out_dir / f"epoch{epoch}").exists():
             model.save_pretrained(out_dir / f"epoch{epoch}")
             log["epochs_done"].append({"epoch": epoch, "step": step, "elapsed_s": round(time.perf_counter() - t0, 1)})
         log["peak_vram_mib"] = round(torch.cuda.max_memory_allocated() / 2 ** 20)
