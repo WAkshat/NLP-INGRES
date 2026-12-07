@@ -21,8 +21,8 @@ partly explained by tokenizer fragmentation.
 | M1 Benchmark v2 (unseen-structure split) + clustered statistics | **Done 2026-11-27** |
 | M2 Shared evaluation harness | **Done 2026-11-27** |
 | M3 Baselines (3 small models × zero/few-shot) + tokenizer inspection | **Done 2026-11-29** |
-| M4 QLoRA MVE (r = 16, 3 seeds) | **Seed 0 done; seeds 1-2 running** |
-| M5 Ablations: rank, quantisation, CPU/GPU, API reference | Planned |
+| M4 QLoRA MVE (r = 16, 3 seeds) | **Seeds 0-1 done; seed 2 evaluating** |
+| M5 Post-generation pipeline + deployment (rank sweep deferred; API needs approval) | **Integrated and tested; snapping results for seeds 0-1; deployment runs after M4** |
 | M6 Serving / packaging, only what M5 justifies | Planned |
 
 ## Decisions
@@ -85,6 +85,12 @@ partly explained by tokenizer fragmentation.
 | D-53 | 12-07 | Length bucketing implemented (opt-in), not benchmarked | Prompt lengths vary only 1,717-1,888 tokens; batches wait for the longest *output*, which prompt length does not predict | — | Order restored in results and files | Expected gain small; not measured |
 | D-54 | 12-07 | **Adapter evaluation at batch 4, not 8** | Measured: batch 8 with the LoRA adapter filled the card (7.8 GB in use, other apps about 2.4 GB) and ran at 7.5 s/question | Batch 8 | **3.06 s/question** at batch 4 (2.5x faster) | — |
 | D-55 | 12-07 | **Seeds 1-2 evaluated exactly like seed 0 (left-padded batch 4).** Finding: on the GPU, batched greedy decoding is **not batch-invariant**: 1 of 45 DEV answers differs between batch 4 and batch 1 (bf16/4-bit kernels sum in a different order for different batch shapes) | Consistency across seeds matters more than 10 minutes | Prefix cache (D-52); sequential batch 1 (2.5x slower) | Identical evaluation path for all three seeds | Results depend very slightly on batch size; all M3/M4 runs are batched, and this sensitivity (about 1 in 45 answers) is now measured and stated |
+| D-49b | 12-07 | **Packing verified component by component** (`test_pack_layout_isolation_positions_and_loss_mask`): attention allowed exactly when the key is earlier and in the shared prefix or the same example; each example's positions restart at the prefix length; kept logits predict exactly the answer tokens; no prompt token is a target | The equality test (loss and gradients) covers these only indirectly | Rely on the equality test alone | Each property fails its own assertion if broken | **Dropout difference:** the shared prefix is computed once per step, so its LoRA-dropout mask is shared by the step's 8 examples (separate passes draw one per example). Expected objective unchanged; gradient noise slightly correlated within a step |
+| D-56 | 12-07 | **M5 "fine-tuned model in the pipeline" = post-generation value snapping only** | Pre-generation components (schema hints, place hints, retrieved examples, year hints, metric definitions) change the rendered prompt the adapter was trained on: every prediction would need regenerating with an untrained prompt format, a new experimental variable. The repair loop needs new multi-turn generations; on the earlier pipeline it changed nothing on DEV (first-attempt EX = final EX) | Full pipeline with regeneration | No new variable; deterministic; no GPU | Year errors (17 of 242 for seed 0) are not addressed; the comparison is "+ snapping", not "+ every pipeline component" |
+| D-57 | 12-07 | **Reuse saved predictions; link places once.** Snapping is applied to the stored raw SQL of every base, 8B and fine-tuned run; the place linker runs once per question (it reads only the question) and is cached (`m5_places.json`, 1,036 questions in 67 s on CPU, TRAIN_v2 stop-words) | Regenerating would repeat hours of GPU work for identical model inputs | Re-run the pipeline end to end | **Zero regeneration**; every snapped run is paired question-by-question with its raw run | Snapping uses the linker's places only to choose between case variants; it never sees the gold SQL |
+| D-58 | 12-07 | **Deployment benchmark on predetermined subsets:** GPU = the 45 DEV questions of the inference benchmark; CPU = their first 12 (3 per language); sequential single-request generation only; 4-bit numbers reused from the inference benchmark; GPU 8-bit (bitsandbytes int8); CPU in bf16 | 16-bit 4B weights (about 7.5 GiB) do not fit the 8 GB card next to other apps, so 16-bit runs on CPU; a full test pass at 8-bit or on CPU would cost hours for a deployment (not accuracy) question | Full test splits per precision | About 30 min instead of several hours | Subset accuracy is indicative only; headline accuracy stays on full test splits at 4-bit |
+| D-59 | 12-07 | **Scheduling:** CPU-only work (place linking, snapping, tests) overlaps GPU evaluation only where no latency claim is made; deployment latency is measured with nothing else running (GPU run first, CPU run after it) | Parallelism must not contaminate a latency number | Run everything in parallel | About 5 min saved; no contaminated latency | M4 evaluation latencies are throughput figures anyway (D-39) |
+| D-60 | 12-07 | **`indic_transliteration==2.3.69` added to the DSLM environment** (same pin as the main environment) | The pipeline's value snapper imports the gazetteer, which needs it | Reimplement folding | Reuses the pipeline's exact snapping code | One more small dependency |
 
 ## Measurements
 
@@ -320,6 +326,14 @@ training used TRAIN_v2 only (no held-out cluster), and the epoch was chosen on D
 weakness: 16% of the fine-tuned model's unseen-structure queries do not execute (83.8% valid vs 99.3% on seen).
 Single seed so far; seeds 1-2 give the spread.
 
+**Why some results use 856 questions and others 596.** Seed 0's adapter was evaluated on all four test splits
+(268 seen + 328 unseen + 196 hard seen + 64 hard unseen = 856). Seeds 1-2 were evaluated on the two main splits only
+(268 + 328 = 596, D-51). Every three-seed number uses the same 596 questions; noisy-split numbers (260 questions) come
+from seed 0 alone.
+
+**Seed 1** (epoch 2, same schedule as seed 0, D-50): test_seen **64.2%** [54.9, 73.5], test_unseen **46.0%** [37.5, 55.2];
+valid SQL 98.1% / 83.8%. Two-seed mean: seen 61.6 +/- 3.7, unseen 44.5 +/- 2.1.
+
 ### Inference benchmark (D-52..D-55): `experiments/dslm/bench_inference.json`
 
 Qwen3-4B + seed 0 adapter, 45 DEV questions (one per item, languages rotating), k = 0 prompt, greedy, 512 max tokens.
@@ -333,6 +347,37 @@ Qwen3-4B + seed 0 adapter, 45 DEV questions (one per item, languages rotating), 
 The run stopped after these three: the selection step required exact token identity with sequential decoding, which no
 batched configuration meets on this GPU (D-55). Its "spill" flag counted the whole card (7,871 MiB including other apps);
 the process's shared GPU memory never grew, so there was no spill. Both defects are fixed in the script.
+
+### M5 post-generation pipeline (value snapping): `experiments/dslm/m5_pipeline.json` (seeds 0-1; seed 2 added when done)
+
+Command: `.venv-dslm\Scripts\python scripts\dslm\m5_pipeline.py`. Same saved predictions, snapped, re-scored with the same
+metric; paired with the raw run question by question.
+
+| Run | test_seen raw -> snapped | test_unseen raw -> snapped | hard_seen raw -> snapped | Queries changed (seen) |
+|---|---|---|---|---|
+| Base Qwen3-4B, k = 0 | 25.4 -> 34.0 | 14.6 -> 14.6 | — | 81 |
+| Base Qwen3-4B, k = 3 | 47.4 -> 60.8 | 22.3 -> 22.3 | 35.2 -> 62.8 | 60 |
+| qwen3:8b, k = 3 | 56.0 -> 71.3 | 30.2 -> 30.5 | 38.8 -> 66.8 | 65 |
+| Fine-tuned, seed 0 | 59.0 -> **80.6** | 43.0 -> 43.3 | 42.3 -> 73.5 | 64 |
+| Fine-tuned, seed 1 | 64.2 -> **81.7** | 46.0 -> 47.0 | — | 60 |
+
+Snapping vs raw, every run: **0 correct answers broken** (losses 0); gains on seen structures +8.6 (base k = 0) to +21.6
+points (seed 0), all p <= 9e-5; on unseen structures +0 to +0.9 (not significant).
+
+| Comparison (both snapped) | Split | W/L | Difference | p |
+|---|---|---|---|---|
+| Fine-tuned s0 vs base k = 3 | seen / unseen | 66/13, 82/13 | +19.8 / +21.0 | 1e-5 / 1e-5 |
+| Fine-tuned s1 vs base k = 3 | seen / unseen | 67/11, 92/11 | +20.9 / +24.7 | 1e-5 / 1e-5 |
+| Fine-tuned s0 vs qwen3:8b k = 3 | seen / unseen | 47/22, 68/26 | +9.3 / +12.8 | 0.015 / 0.00045 |
+| Fine-tuned s1 vs qwen3:8b k = 3 | seen / unseen | 46/18, 79/25 | +10.4 / +16.5 | 0.0019 / 7e-5 |
+
+Valid-but-wrong answers (seen + unseen) by cause, raw -> snapped: seed 0 place 99 -> 40, year 17 -> 17, other 126 -> 126;
+base k = 3 place 93 -> 45, year 44 -> 44, other 211 -> 223 (fixing a place exposes a different error in 12 queries).
+Two-seed spread on seen structures shrinks from +/- 3.7 to +/- 0.8 after snapping: the seeds differ mostly in place spelling.
+
+**Reading:** snapping fixes place-spelling errors, which is why it lifts seen structures and leaves unseen ones (whose
+errors are mostly logic) unchanged. With the same post-processing, the fine-tuned 4B model beats the 8B model with
+retrieved examples on both splits.
 
 ## Open issues
 
