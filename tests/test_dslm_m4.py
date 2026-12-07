@@ -17,3 +17,25 @@ def test_answer_loss_matches_masked_labels():
     labels = torch.tensor([[-100] * len(p_ids) + a_ids])           # prompt positions ignored by cross-entropy
     ref = model(input_ids=ids, labels=labels).loss
     assert torch.allclose(ours, ref, atol=1e-5), (ours.item(), ref.item())
+
+
+def test_packed_loss_and_gradients_equal_separate_passes():
+    from src.dslm.train import packed_loss
+    torch.manual_seed(0)
+    cfg = transformers.Qwen3Config(vocab_size=97, hidden_size=32, intermediate_size=64, num_hidden_layers=2,
+                                   num_attention_heads=4, num_key_value_heads=2, head_dim=8, max_position_embeddings=128,
+                                   attn_implementation="sdpa")
+    model = transformers.Qwen3ForCausalLM(cfg).eval()
+    prefix = [5, 17, 3, 44, 60, 2, 9, 31]
+    suffixes = [([70, 71, 11, 12, 13], 3), ([80, 14, 15], 2), ([90, 91, 92, 16, 17, 18, 19], 4)]   # (ids, answer len)
+
+    model.zero_grad()
+    sep = sum(answer_loss(model, prefix + s[:-a], s[-a:], torch) for s, a in suffixes) / len(suffixes)
+    sep.backward()
+    g_sep = [p.grad.clone() for p in model.parameters()]
+    model.zero_grad()
+    packed = packed_loss(model, prefix, suffixes, torch)
+    packed.backward()
+    g_pk = [p.grad.clone() for p in model.parameters()]
+    assert torch.allclose(sep, packed, atol=1e-5), (sep.item(), packed.item())
+    assert all(torch.allclose(a, b, atol=1e-5) for a, b in zip(g_sep, g_pk))

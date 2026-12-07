@@ -45,6 +45,48 @@ def answer_loss(model, p_ids: list[int], a_ids: list[int], torch):
     return torch.nn.functional.cross_entropy(logits, torch.tensor(a_ids, device=model.device))
 
 
+def common_prefix_len(seqs: list[list[int]]) -> int:
+    n = min(len(s) for s in seqs)
+    for i in range(n):
+        t = seqs[0][i]
+        if any(s[i] != t for s in seqs):
+            return i
+    return n
+
+
+def packed_loss(model, prefix: list[int], suffixes: list[tuple[list[int], int]], torch):
+    """Shared-prefix packing (D-49): one sequence [prefix][s_1]...[s_n], each s_i = rest of example i's prompt + its
+    answer (last a_i tokens). A 4-D mask lets s_i attend to the prefix and causally to itself only, and s_i's positions
+    continue from len(prefix), so every token sees exactly what it would see in its own sequence: the loss and the
+    gradients equal those of n separate passes (up to float rounding), while the prefix is computed once instead of n
+    times. Returns the mean over examples of each example's mean answer cross-entropy."""
+    L = len(prefix)
+    ids, pos, owner = list(prefix), list(range(L)), [-1] * L
+    keep, targets, ex_of_target = [], [], []
+    for e, (s, a) in enumerate(suffixes):
+        start = len(ids)
+        ids += s
+        pos += range(L, L + len(s))
+        owner += [e] * len(s)
+        first_ans = start + len(s) - a                   # absolute index of the first answer token
+        keep += range(first_ans - 1, start + len(s) - 1)    # positions whose next token is an answer token
+        targets += s[len(s) - a:]
+        ex_of_target += [e] * a
+    T, dev = len(ids), model.device
+    own = torch.tensor(owner, device=dev)
+    idx = torch.arange(T, device=dev)
+    causal = idx[None, :] <= idx[:, None]
+    same = (own[:, None] == own[None, :]) | (own[None, :] == -1)          # own segment, or key in the shared prefix
+    allowed = causal & same
+    mask = torch.zeros(1, 1, T, T, device=dev, dtype=model.dtype).masked_fill(~allowed, torch.finfo(model.dtype).min)
+    out = model(input_ids=torch.tensor([ids], device=dev), position_ids=torch.tensor([pos], device=dev),
+                attention_mask=mask, logits_to_keep=torch.tensor(keep, device=dev))
+    ce = torch.nn.functional.cross_entropy(out.logits[0].float(), torch.tensor(targets, device=dev), reduction="none")
+    ex = torch.tensor(ex_of_target, device=dev)
+    per_ex = torch.zeros(len(suffixes), device=dev).index_add(0, ex, ce) / torch.bincount(ex, minlength=len(suffixes))
+    return per_ex.mean()
+
+
 def train(model_id: str, out_dir: Path, seed: int = 0, epochs: int = 3, r: int = 16, alpha: int = 32,
           dropout: float = 0.05, lr: float = 2e-4, accum: int = 8, max_steps: int | None = None,
           train_rows: list[dict] | None = None, log_every: int = 1, ckpt_every: int = 8) -> dict:
@@ -72,6 +114,9 @@ def train(model_id: str, out_dir: Path, seed: int = 0, epochs: int = 3, r: int =
     train_rows = train_rows or H.load_split("train")
     pb = H.PromptBuilder(connect_ro(ROOT / "data/processed/ingres.db"), 0, train_rows)
     data = [build_example(tok, backend.render, pb.messages(r["question"]), r["sql"]) for r in train_rows]
+    P = common_prefix_len([p for p, _ in data])          # identical system + schema + conventions tokens
+    assert all(len(p) > P for p, _ in data)
+    shared = data[0][0][:P]
     steps_per_epoch = math.ceil(len(data) / accum)
     total = max_steps or steps_per_epoch * epochs
     warm = max(1, int(0.1 * total))
@@ -83,7 +128,8 @@ def train(model_id: str, out_dir: Path, seed: int = 0, epochs: int = 3, r: int =
            "epochs": epochs, "train_examples": len(data), "trainable_params": trainable,
            "prompt_tokens_mean": round(float(np.mean([len(p) for p, _ in data])), 1),
            "answer_tokens_mean": round(float(np.mean([len(a) for _, a in data])), 1),
-           "seq_tokens_max": max(len(p) + len(a) for p, a in data), "steps": [], "epochs_done": []}
+           "seq_tokens_max": max(len(p) + len(a) for p, a in data), "shared_prefix_tokens": P, "packing": "shared-prefix",
+           "steps": [], "epochs_done": []}
     model.train()
     torch.cuda.reset_peak_memory_stats()
     step, t0 = 0, time.perf_counter()
@@ -109,11 +155,9 @@ def train(model_id: str, out_dir: Path, seed: int = 0, epochs: int = 3, r: int =
                 step += 1
                 continue
             chunk = order[b:b + accum]
-            loss_sum = 0.0
-            for i in chunk:
-                loss = answer_loss(model, *data[i], torch) / len(chunk)
-                loss.backward()
-                loss_sum += loss.item()
+            loss = packed_loss(model, shared, [((data[i][0] + data[i][1])[P:], len(data[i][1])) for i in chunk], torch)
+            loss.backward()
+            loss_sum = loss.item()
             gnorm = torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], 1.0)
             opt.step()
             sched.step()
