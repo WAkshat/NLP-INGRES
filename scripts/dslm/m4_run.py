@@ -21,6 +21,8 @@ ap.add_argument("--epochs", type=int, default=2)
 ap.add_argument("--r", type=int, default=16)
 ap.add_argument("--alpha", type=int, default=32)
 a = ap.parse_args()
+if a.seed != 0 and (ROOT / "experiments/dslm/PAUSE_SEEDS").exists():
+    sys.exit("seeds 1-2 paused (delete experiments/dslm/PAUSE_SEEDS to run them)")
 name = f"qwen3_4b_r{a.r}_s{a.seed}"
 ck = ROOT / "experiments/dslm/checkpoints" / name
 runs = ROOT / "experiments/dslm/runs"

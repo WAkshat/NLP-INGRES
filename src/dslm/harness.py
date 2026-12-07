@@ -186,7 +186,7 @@ class HFBackend:
         if self.device == "cuda":
             torch.cuda.synchronize()
         t0 = time.perf_counter()
-        with torch.no_grad():
+        with torch.inference_mode():
             out = self.model.generate(**ids, max_new_tokens=min(self.max_new, self.ctx - n_in), do_sample=False)
         if self.device == "cuda":
             torch.cuda.synchronize()
@@ -195,33 +195,62 @@ class HFBackend:
         return Gen(self.tok.decode(new, skip_special_tokens=True), dt, n_in, int(new.shape[0]),
                    {"hit_max_tokens": int(new.shape[0]) >= self.max_new})
 
-    def generate_batch(self, batch: list[list[dict]]) -> list[Gen]:
-        """Greedy generation for several prompts at once (left padding). Latency per question = batch time / size,
-        i.e. throughput, not single-request latency (D-39)."""
-        torch = self.torch
-        prompts = [self.render(m) for m in batch]
-        lens = [len(self.tok(p, add_special_tokens=False)["input_ids"]) for p in prompts]
-        if max(lens) >= self.ctx - 16:
-            return [self.generate(m) for m in batch]      # rare: fall back so overflow is handled per prompt
-        self.tok.padding_side = "left"
-        if self.tok.pad_token is None:
-            self.tok.pad_token = self.tok.eos_token
-        ids = self.tok(prompts, return_tensors="pt", padding=True, add_special_tokens=False).to(self.model.device)
-        width = ids["input_ids"].shape[1]
-        torch.cuda.synchronize() if self.device == "cuda" else None
+    def prompt_ids(self, messages) -> list[int]:
+        return self.tok(self.render(messages), add_special_tokens=False)["input_ids"]
+
+    def set_prefix(self, ids: list[int] | None):
+        """Shared-prefix KV cache (D-52): run the prefix common to every prompt once and keep its key/value cache.
+        Batches then copy it instead of re-reading ~1,700 identical tokens per question."""
+        self.prefix_ids, self.prefix_cache = ids, None
+        if ids:
+            with self.torch.inference_mode():
+                self.prefix_cache = self.model(input_ids=self.torch.tensor([ids], device=self.model.device),
+                                               use_cache=True).past_key_values
+
+    def _gen_rows(self, rows: list[list[int]]) -> tuple[list[list[int]], float]:
+        """Greedy generation for token-id prompts. Returns each row's new tokens (cut at end-of-turn) and seconds.
+        Shared-prefix path: [prefix][pad...][suffix]; the attention mask hides the pads and position ids follow the
+        mask, so each row sees exactly the tokens of its own unpadded prompt. Otherwise: ordinary left padding."""
+        torch, dev = self.torch, self.model.device
+        pad = self.tok.pad_token_id if self.tok.pad_token_id is not None else self.tok.eos_token_id
+        P = len(self.prefix_ids) if getattr(self, "prefix_cache", None) is not None else 0
+        kw = {}
+        if P and all(r[:P] == self.prefix_ids for r in rows):
+            import copy
+            sfx = [r[P:] for r in rows]
+            m = max(map(len, sfx))
+            ids = [self.prefix_ids + [pad] * (m - len(s)) + s for s in sfx]
+            att = [[1] * P + [0] * (m - len(s)) + [1] * len(s) for s in sfx]
+            cache = copy.deepcopy(self.prefix_cache)
+            cache.batch_repeat_interleave(len(rows))
+            kw["cache"] = cache
+        else:
+            w = max(map(len, rows))
+            ids = [[pad] * (w - len(r)) + r for r in rows]
+            att = [[0] * (w - len(r)) + [1] * len(r) for r in rows]
+        width = len(ids[0])
+        sync = torch.cuda.synchronize if self.device == "cuda" else (lambda: None)
+        sync()
         t0 = time.perf_counter()
-        with torch.no_grad():
-            out = self.model.generate(**ids, max_new_tokens=min(self.max_new, self.ctx - width), do_sample=False)
-        torch.cuda.synchronize() if self.device == "cuda" else None
-        dt = (time.perf_counter() - t0) / len(batch)
+        with torch.inference_mode():
+            out = self.model.generate(input_ids=torch.tensor(ids, device=dev), attention_mask=torch.tensor(att, device=dev),
+                                      max_new_tokens=min(self.max_new, self.ctx - width), do_sample=False, **kw)
+        sync()
+        dt = time.perf_counter() - t0
         eos = self.model.generation_config.eos_token_id
-        eos = set(eos if isinstance(eos, list) else [eos]) | {self.tok.pad_token_id}
-        res = []
-        for n_in, row in zip(lens, out[:, width:].tolist()):
-            n_out = next((i for i, t in enumerate(row) if t in eos), len(row))
-            res.append(Gen(self.tok.decode(row[:n_out], skip_special_tokens=True), dt, n_in, n_out,
-                           {"hit_max_tokens": n_out >= self.max_new, "batch": len(batch)}))
-        return res
+        eos = set(eos if isinstance(eos, list) else [eos]) | {pad}
+        new = [row[:next((i for i, t in enumerate(row) if t in eos), len(row))] for row in out[:, width:].tolist()]
+        return new, dt
+
+    def generate_batch(self, batch: list[list[dict]]) -> list[Gen]:
+        """Greedy generation for several prompts at once. Latency per question = batch time / size, i.e. throughput,
+        not single-request latency (D-39)."""
+        rows = [self.prompt_ids(m) for m in batch]
+        if max(map(len, rows)) >= self.ctx - 16:
+            return [self.generate(m) for m in batch]      # rare: fall back so overflow is handled per prompt
+        new, dt = self._gen_rows(rows)
+        return [Gen(self.tok.decode(n, skip_special_tokens=True), dt / len(batch), len(r), len(n),
+                    {"hit_max_tokens": len(n) >= self.max_new, "batch": len(batch)}) for r, n in zip(rows, new)]
 
     def memory(self):
         import psutil
@@ -288,7 +317,8 @@ def score(con, pred_sql: str | None, gold: dict) -> dict:
 
 
 def evaluate(backend, splits: list[str], shots: int = 0, limit: int | None = None, out: Path | None = None,
-             config: dict | None = None, style: str = "standard", batch: int = 1) -> dict:
+             config: dict | None = None, style: str = "standard", batch: int = 1, bucket: bool = False,
+             prefix_cache: bool = False) -> dict:
     con = connect_ro(ROOT / "data/processed/ingres.db")
     train = load_split("train")
     pb = PromptBuilder(con, shots, train, style)
@@ -299,11 +329,20 @@ def evaluate(backend, splits: list[str], shots: int = 0, limit: int | None = Non
     done = {}
     if out and out.exists():                     # resume an interrupted run
         done = {json.loads(l)["id"]: json.loads(l) for l in open(out, encoding="utf-8")}
-    rows = []
+    rows, order = [], []
     for split in splits:
         data = load_split(split)[:limit] if limit else load_split(split)
+        order += [g["id"] for g in data]
         rows += [done[g["id"]] for g in data if g["id"] in done]
         todo = [g for g in data if g["id"] not in done]
+        if todo and (bucket or prefix_cache) and hasattr(backend, "prompt_ids"):
+            ids = {g["id"]: backend.prompt_ids(pb.messages(g["question"])) for g in todo}
+            if prefix_cache:                     # D-52: identical system + schema + conventions tokens, computed once
+                from src.dslm.train import common_prefix_len
+                first = next(iter(ids.values()))
+                backend.set_prefix(first[:common_prefix_len(list(ids.values()))])
+            if bucket:                           # D-53: similar lengths together; stable, ids kept, order restored below
+                todo.sort(key=lambda g: len(ids[g["id"]]))
         for b in range(0, len(todo), batch):
             chunk = todo[b:b + batch]
             if len(chunk) > 1 and hasattr(backend, "generate_batch"):
@@ -326,7 +365,14 @@ def evaluate(backend, splits: list[str], shots: int = 0, limit: int | None = Non
                 if out:
                     with open(out, "a", encoding="utf-8") as f:
                         f.write(json.dumps(row, ensure_ascii=False) + "\n")
-    return summarise(rows, backend, shots, config or {})
+    pos = {i: k for k, i in enumerate(order)}
+    rows.sort(key=lambda r: pos[r["id"]])            # original question order, however the batches were formed
+    if out:                                          # rewrite once complete, so the file is in benchmark order too
+        tmp = out.with_suffix(".tmp")
+        tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+        tmp.replace(out)
+    return summarise(rows, backend, shots, {**(config or {}), "batch": batch, "bucket": bucket,
+                                            "prefix_cache": prefix_cache})
 
 
 def _pct(x: list[bool]) -> float:
@@ -356,7 +402,9 @@ def summarise(rows: list[dict], backend, shots: int, config: dict) -> dict:
            "env": environment(), "overall": _block(rows),
            "by_split": {s: _block([r for r in rows if r["split"] == s]) for s in sorted({r["split"] for r in rows})},
            "by_split_language": {}, "by_split_difficulty": {},
-           "speed": {"latency_p50_s": round(float(np.percentile(lat, 50)), 3) if len(lat) else None,
+           "speed": {"latency_kind": ("single_request" if config.get("batch", 1) == 1 or not hasattr(backend, "generate_batch")
+                                      else "batched_throughput_per_question"),   # never compare the two (D-39)
+                     "latency_p50_s": round(float(np.percentile(lat, 50)), 3) if len(lat) else None,
                      "latency_p95_s": round(float(np.percentile(lat, 95)), 3) if len(lat) else None,
                      "output_tokens_per_s": round(out_tok / gen_s, 1) if gen_s else None,
                      "mean_prompt_tokens": round(float(np.mean([r["prompt_tokens"] for r in rows])), 1) if rows else None,
