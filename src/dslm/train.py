@@ -54,30 +54,43 @@ def common_prefix_len(seqs: list[list[int]]) -> int:
     return n
 
 
-def packed_loss(model, prefix: list[int], suffixes: list[tuple[list[int], int]], torch):
-    """Shared-prefix packing (D-49): one sequence [prefix][s_1]...[s_n], each s_i = rest of example i's prompt + its
-    answer (last a_i tokens). A 4-D mask lets s_i attend to the prefix and causally to itself only, and s_i's positions
-    continue from len(prefix), so every token sees exactly what it would see in its own sequence: the loss and the
-    gradients equal those of n separate passes (up to float rounding), while the prefix is computed once instead of n
-    times. Returns the mean over examples of each example's mean answer cross-entropy."""
+def pack_layout(prefix: list[int], suffixes: list[tuple[list[int], int]]) -> dict:
+    """Token ids, position ids, segment owner (-1 = shared prefix), positions whose logits are kept, and their targets."""
     L = len(prefix)
     ids, pos, owner = list(prefix), list(range(L)), [-1] * L
     keep, targets, ex_of_target = [], [], []
     for e, (s, a) in enumerate(suffixes):
         start = len(ids)
         ids += s
-        pos += range(L, L + len(s))
+        pos += range(L, L + len(s))                      # each segment continues from the prefix, as if alone
         owner += [e] * len(s)
         first_ans = start + len(s) - a                   # absolute index of the first answer token
         keep += range(first_ans - 1, start + len(s) - 1)    # positions whose next token is an answer token
         targets += s[len(s) - a:]
         ex_of_target += [e] * a
-    T, dev = len(ids), model.device
-    own = torch.tensor(owner, device=dev)
-    idx = torch.arange(T, device=dev)
+    return {"ids": ids, "pos": pos, "owner": owner, "keep": keep, "targets": targets, "ex_of_target": ex_of_target}
+
+
+def pack_allowed(owner: list[int], torch, device="cpu"):
+    """Attention allowed[q, k]: causal, and the key is in the shared prefix or in the query's own segment."""
+    own = torch.tensor(owner, device=device)
+    idx = torch.arange(len(owner), device=device)
     causal = idx[None, :] <= idx[:, None]
-    same = (own[:, None] == own[None, :]) | (own[None, :] == -1)          # own segment, or key in the shared prefix
-    allowed = causal & same
+    return causal & ((own[:, None] == own[None, :]) | (own[None, :] == -1))
+
+
+def packed_loss(model, prefix: list[int], suffixes: list[tuple[list[int], int]], torch):
+    """Shared-prefix packing (D-49): one sequence [prefix][s_1]...[s_n], each s_i = rest of example i's prompt + its
+    answer (last a_i tokens). A 4-D mask lets s_i attend to the prefix and causally to itself only, and s_i's positions
+    continue from len(prefix), so every token sees exactly what it would see in its own sequence: the loss and the
+    gradients equal those of n separate passes (up to float rounding), while the prefix is computed once instead of n
+    times. Returns the mean over examples of each example's mean answer cross-entropy.
+    Dropout: the shared prefix is computed once per step, so its LoRA-dropout mask is shared by the step's examples
+    (separate passes would draw one mask per example): same expected objective, slightly correlated gradient noise."""
+    lay = pack_layout(prefix, suffixes)
+    ids, pos, keep, targets, ex_of_target = lay["ids"], lay["pos"], lay["keep"], lay["targets"], lay["ex_of_target"]
+    T, dev = len(ids), model.device
+    allowed = pack_allowed(lay["owner"], torch, dev)
     mask = torch.zeros(1, 1, T, T, device=dev, dtype=model.dtype).masked_fill(~allowed, torch.finfo(model.dtype).min)
     out = model(input_ids=torch.tensor([ids], device=dev), position_ids=torch.tensor([pos], device=dev),
                 attention_mask=mask, logits_to_keep=torch.tensor(keep, device=dev))

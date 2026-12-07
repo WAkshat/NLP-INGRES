@@ -14,3 +14,4 @@ pandas
 scipy
 psutil
 pytest
+indic_transliteration==2.3.69   # M5: value snapping reuses the pipeline's gazetteer folding

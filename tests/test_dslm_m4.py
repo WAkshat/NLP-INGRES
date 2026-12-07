@@ -19,6 +19,26 @@ def test_answer_loss_matches_masked_labels():
     assert torch.allclose(ours, ref, atol=1e-5), (ours.item(), ref.item())
 
 
+def test_pack_layout_isolation_positions_and_loss_mask():
+    from src.dslm.train import pack_allowed, pack_layout
+    prefix = [5, 17, 3, 44]
+    suffixes = [([70, 71, 11, 12, 13], 3), ([80, 14, 15], 2), ([90, 91, 92, 16], 1)]
+    lay = pack_layout(prefix, suffixes)
+    allowed = pack_allowed(lay["owner"], torch)
+    own, L = lay["owner"], len(prefix)
+    for q in range(len(own)):
+        for k in range(len(own)):
+            expect = k <= q and (own[k] == -1 or own[k] == own[q])
+            assert bool(allowed[q, k]) == expect                 # isolation: no example sees another example
+    start = L
+    for e, (s, a) in enumerate(suffixes):                        # positions restart after the prefix for every example
+        assert lay["pos"][start:start + len(s)] == list(range(L, L + len(s)))
+        start += len(s)
+    assert [lay["ids"][k + 1] for k in lay["keep"]] == lay["targets"]        # kept logits predict exactly the targets
+    assert lay["targets"] == [t for s, a in suffixes for t in s[-a:]]        # targets = answer tokens only (loss mask)
+    assert all(own[k + 1] >= 0 for k in lay["keep"])                         # never a prefix token as a target
+
+
 def test_packed_loss_and_gradients_equal_separate_passes():
     from src.dslm.train import packed_loss
     torch.manual_seed(0)
