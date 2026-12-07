@@ -257,7 +257,7 @@ Ludhiana district in 2024-25?")
 | `scripts/benchmark_perf.py` | `experiments/perf/*.json` (latency, throughput, memory) | 12 |
 | `reports/midterm/build_report.py`, `build_ppt.py` | mid-term `.docx` and `.pptx` | — |
 
-### 5.4 Tests (`tests/`, 88 in total; 18 DSLM tests need `.venv-dslm`)
+### 5.4 Tests (`tests/`: 80 pass in the main environment; the 26 DSLM tests run in `.venv-dslm`)
 `test_db_against_published.py` (our DB = government figures), `test_safe_sql.py` (13 injection/write attempts blocked),
 `test_benchmark.py`, `test_crosswalk.py`, `test_ingestion.py`, `test_execution.py`, `test_linking_and_resolution.py`, `test_tokenization.py`, `test_grounding.py` (Indic digits, lakh, conversions, regressions),
 `test_pipeline.py` (repair loop with a fake LLM), `test_modernization.py` (Tamil romanisation, year rule, value snapping, error
@@ -529,7 +529,17 @@ latency and memory cost? Full plan, hypotheses and every decision with its pros 
   Qwen2.5-Coder-1.5B 26.1% / 8.2%; **Qwen3-4B 47.4% / 22.3%**; qwen3:8b reference 56.0% / 30.2%. Examples help every model
   (all p <= 0.016) but 3-4x less on unseen structures; every model roughly halves on unseen structures. Tamil trails
   English by 21 points (1.5B), 16 (4B), 5 (8B). Recommended fine-tuning base: Qwen3-4B. Evidence: `experiments/dslm/m3_report.json`.
-- Next: M4 — QLoRA fine-tuning (MVE), after checking that Qwen3-4B training fits in 8 GB.
+- **M4 QLoRA fine-tuning: done (3 seeds).** Qwen3-4B, 4-bit NF4 + LoRA r = 16 (33.0 M trainable parameters), 448
+  TRAIN_v2 questions, epoch 2 chosen on DEV. Shared-prefix packing made training 7.9x faster (56.2 -> 7.1 s per step;
+  peak VRAM 5.5 -> 4.5 GB). Execution accuracy, no examples in the prompt: **61.1 +/- 2.7% seen, 43.7 +/- 2.0% unseen
+  structures**, vs 47.4% / 22.3% for the base model with 3 retrieved examples (every seed, p <= 0.007). H3 (fine-tuning
+  would not help on unseen structures) was rejected.
+- **M5 pipeline post-processing and deployment: done.** Value snapping on the saved predictions (no regeneration):
+  **81.1 +/- 0.6% seen**, 44.2 +/- 2.4% unseen; never broke a correct answer; the fine-tuned 4B beats qwen3:8b with
+  examples by about 10 points (seen) and 12-17 points (unseen) under the same post-processing. Deployment, single
+  request: GPU 4-bit p50 7.5 s (4.1 GB VRAM); GPU 8-bit p50 15.3 s (2x slower, no more accurate); CPU bf16 p50 37.7 s
+  (11.1 GB RAM). Evidence and every decision (D-01..D-60): `docs/DSLM_DECISION_LOG.md`.
+- Next: M6 — packaging, README section and final report. Deferred: LoRA rank sweep; paid API reference (needs approval).
 
 ---
 

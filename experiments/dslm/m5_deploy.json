@@ -1,0 +1,623 @@
+{
+ "gpu_8bit": {
+  "quant": "8bit",
+  "device": "cuda",
+  "questions": 45,
+  "torch_threads": 8,
+  "single_request_p50_s": 15.3,
+  "single_request_p95_s": 22.69,
+  "mean_s": 16.09,
+  "output_tokens_per_s": 6.0,
+  "wall_s": 724.7,
+  "ex_subset": 60.0,
+  "ex_subset_4bit_same_questions": 64.4,
+  "same_sql_as_4bit": 32,
+  "valid": 100.0,
+  "generation_s_per_correct": 26.82,
+  "peak_ram_mib": 2835,
+  "weights_mib": 4333,
+  "load_s": 7.9,
+  "peak_vram_mib": 5766,
+  "rows": [
+   {
+    "id": "IB_0002_en",
+    "language": "english",
+    "pred_sql": "SELECT AVG(ua.stage_of_extraction_pct) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'ARUNACHAL PRADESH' AND ua.assessment_year = '2024-2025'",
+    "latency_s": 13.548,
+    "output_tokens": 88,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0007_hi",
+    "language": "hindi",
+    "pred_sql": "SELECT AVG(ua.stage_of_extraction_pct) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'KARNATAKA' AND ua.assessment_year = '2023-2024'",
+    "latency_s": 13.076,
+    "output_tokens": 84,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0009_hing",
+    "language": "hinglish",
+    "pred_sql": "SELECT AVG(ua.stage_of_extraction_pct) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'TAMILNADU' AND ua.assessment_year = '2019-2020'",
+    "latency_s": 13.13,
+    "output_tokens": 85,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0012_ta",
+    "language": "tamil",
+    "pred_sql": "SELECT u.unit_name FROM unit_assessments a JOIN unit_assessments b ON b.unit_id = a.unit_id JOIN assessment_units u ON u.unit_id = a.unit_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'ANDHRA PRADESH' AND a.assessment_year = '2022-2023' AND b.assessment_year = '2024-2025' AND a.category = 'Semi-Critical' AND b.category = 'Critical'",
+    "latency_s": 19.779,
+    "output_tokens": 117,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0016_en",
+    "language": "english",
+    "pred_sql": "SELECT u.unit_name FROM unit_assessments a JOIN unit_assessments b ON b.unit_id = a.unit_id JOIN assessment_units u ON u.unit_id = a.unit_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'JHARKHAND' AND a.assessment_year = '2019-2020' AND b.assessment_year = '2024-2025' AND a.category = 'Over-Exploited' AND b.category = 'Critical'",
+    "latency_s": 18.557,
+    "output_tokens": 115,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0025_hi",
+    "language": "hindi",
+    "pred_sql": "SELECT s.state_name, 100.0 * SUM(ua.category IN ('Critical', 'Over-Exploited')) / COUNT(*) AS pct FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name IN ('GOA', 'PUNJAB') AND ua.assessment_year = '2022-2023' GROUP BY s.state_name ORDER BY pct DESC",
+    "latency_s": 19.501,
+    "output_tokens": 121,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0026_hing",
+    "language": "hinglish",
+    "pred_sql": "SELECT s.state_name, 100.0 * SUM(ua.category IN ('Critical', 'Over-Exploited')) / COUNT(*) AS pct FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name IN ('KARNATAKA', 'JAMMU AND KASHMIR') AND ua.assessment_year = '2021-2022' GROUP BY s.state_name ORDER BY pct DESC",
+    "latency_s": 20.414,
+    "output_tokens": 127,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0029_ta",
+    "language": "tamil",
+    "pred_sql": "SELECT s.state_name, 100.0 * SUM(ua.category IN ('Critical', 'Over-Exploited')) / COUNT(*) AS pct FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name IN ('TELANGANA', 'LAKSHDWEEP') AND ua.assessment_year = '2024-2025' GROUP BY s.state_name ORDER BY pct DESC",
+    "latency_s": 24.524,
+    "output_tokens": 123,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0034_en",
+    "language": "english",
+    "pred_sql": "SELECT COUNT(*) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE d.district_name = 'MAHABUBABAD' AND s.state_name = 'TELANGANA' AND ua.assessment_year = '2019-2020' AND ua.category = 'Critical'",
+    "latency_s": 15.799,
+    "output_tokens": 98,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0035_hi",
+    "language": "hindi",
+    "pred_sql": "SELECT COUNT(*) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE d.district_name = 'NALANDA' AND s.state_name = 'BIHAR' AND ua.assessment_year = '2021-2022' AND ua.category = 'Safe'",
+    "latency_s": 15.869,
+    "output_tokens": 96,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": false
+   },
+   {
+    "id": "IB_0052_hing",
+    "language": "hinglish",
+    "pred_sql": "SELECT COUNT(*) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'MEGHALAYA' AND ua.assessment_year = '2024-2025' AND ua.category = 'Over-Exploited'",
+    "latency_s": 14.435,
+    "output_tokens": 90,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0081_ta",
+    "language": "tamil",
+    "pred_sql": "SELECT COUNT(*) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'HARYANA' AND ua.assessment_year = '2019-2020' AND ua.stage_of_extraction_pct BETWEEN 50 AND 70",
+    "latency_s": 15.091,
+    "output_tokens": 92,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0082_en",
+    "language": "english",
+    "pred_sql": "SELECT COUNT(*) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'HARYANA' AND ua.assessment_year = '2022-2023' AND ua.stage_of_extraction_pct BETWEEN 70 AND 90",
+    "latency_s": 14.944,
+    "output_tokens": 92,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0083_hi",
+    "language": "hindi",
+    "pred_sql": "SELECT COUNT(*) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'MANIPUR' AND ua.assessment_year = '2023-2024' AND ua.stage_of_extraction_pct BETWEEN 100 AND 150",
+    "latency_s": 15.255,
+    "output_tokens": 94,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0085_hing",
+    "language": "hinglish",
+    "pred_sql": "SELECT COUNT(*) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'ODISHA' AND ua.assessment_year = '2022-2023' AND ua.stage_of_extraction_pct BETWEEN 70 AND 90",
+    "latency_s": 14.824,
+    "output_tokens": 92,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0100_ta",
+    "language": "tamil",
+    "pred_sql": "SELECT da.annual_recharge_ham FROM district_assessments da JOIN districts d ON d.district_id = da.district_id JOIN states s ON s.state_id = d.state_id WHERE d.district_name = 'LAKSHDWEEP' AND s.state_name = 'LAKSHDWEEP' AND da.assessment_year = '2024-2025'",
+    "latency_s": 14.199,
+    "output_tokens": 85,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0123_en",
+    "language": "english",
+    "pred_sql": "SELECT d.district_name, SUM(ua.category = 'Over-Exploited') * 2.0 > COUNT(*) AS over_exploited, SUM(ua.extraction_total_ham) AS total_extraction FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'KARNATAKA' AND ua.assessment_year = '2021-2022' GROUP BY d.district_name ORDER BY total_extraction DESC",
+    "latency_s": 21.587,
+    "output_tokens": 131,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": false
+   },
+   {
+    "id": "IB_0125_hi",
+    "language": "hindi",
+    "pred_sql": "SELECT d.district_name, SUM(ua.category = 'Over-Exploited') AS n_overexploited, SUM(ua.category = 'Over-Exploited') * 100.0 / COUNT(*) AS pct_overexploited FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'RAJASTHAN' AND ua.assessment_year = '2023-2024' GROUP BY d.district_name ORDER BY pct_overexploited DESC",
+    "latency_s": 22.687,
+    "output_tokens": 141,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": false
+   },
+   {
+    "id": "IB_0127_hing",
+    "language": "hinglish",
+    "pred_sql": "SELECT d.district_name, COUNT(*) AS n, SUM(ua.extraction_total_ham) AS total_extraction FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'UTTAR PRADESH' AND ua.assessment_year = '2023-2024' AND ua.category = 'Over-Exploited' GROUP BY d.district_name ORDER BY total_extraction DESC",
+    "latency_s": 19.735,
+    "output_tokens": 124,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": false
+   },
+   {
+    "id": "IB_0128_ta",
+    "language": "tamil",
+    "pred_sql": "SELECT sa.stage_of_extraction_pct FROM state_assessments sa JOIN states s ON s.state_id = sa.state_id WHERE s.state_name = 'ARUNACHAL PRADESH' AND sa.assessment_year = '2022-2023'",
+    "latency_s": 10.252,
+    "output_tokens": 60,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0130_en",
+    "language": "english",
+    "pred_sql": "SELECT sa.stage_of_extraction_pct FROM state_assessments sa JOIN states s ON s.state_id = sa.state_id WHERE s.state_name = 'GOA' AND sa.assessment_year = '2024-2025'",
+    "latency_s": 9.211,
+    "output_tokens": 54,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0131_hi",
+    "language": "hindi",
+    "pred_sql": "SELECT sa.stage_of_extraction_pct FROM state_assessments sa JOIN states s ON s.state_id = sa.state_id WHERE s.state_name = 'HARYANA' AND sa.assessment_year = '2024-2025'",
+    "latency_s": 9.499,
+    "output_tokens": 55,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0132_hing",
+    "language": "hinglish",
+    "pred_sql": "SELECT sa.stage_of_extraction_pct FROM state_assessments sa JOIN states s ON s.state_id = sa.state_id WHERE s.state_name = 'LAKSHDWEEP' AND sa.assessment_year = '2024-2025'",
+    "latency_s": 9.654,
+    "output_tokens": 57,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": false
+   },
+   {
+    "id": "IB_0133_ta",
+    "language": "tamil",
+    "pred_sql": "SELECT sa.stage_of_extraction_pct FROM state_assessments sa JOIN states s ON s.state_id = sa.state_id WHERE s.state_name = 'MADHYA PRADESH' AND sa.assessment_year = '2019-2020'",
+    "latency_s": 10.347,
+    "output_tokens": 60,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0135_en",
+    "language": "english",
+    "pred_sql": "SELECT sa.stage_of_extraction_pct FROM state_assessments sa JOIN states s ON s.state_id = sa.state_id WHERE s.state_name = 'UTTARAKHAND' AND sa.assessment_year = '2024-2025'",
+    "latency_s": 9.741,
+    "output_tokens": 57,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0138_hi",
+    "language": "hindi",
+    "pred_sql": "SELECT u.unit_name FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE d.district_name = 'Kavrethi' AND s.state_name = 'LAKSHDWEEP' AND ua.assessment_year = '2024-2025' AND ua.category = 'Semi-Critical'",
+    "latency_s": 16.656,
+    "output_tokens": 103,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": false
+   },
+   {
+    "id": "IB_0152_hing",
+    "language": "hinglish",
+    "pred_sql": "SELECT COUNT(*) FROM unit_assessments ua WHERE ua.assessment_year = '2021-2022' AND ua.category = 'Safe'",
+    "latency_s": 6.908,
+    "output_tokens": 38,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0153_ta",
+    "language": "tamil",
+    "pred_sql": "SELECT COUNT(*) FROM unit_assessments ua WHERE ua.assessment_year = '2022-2023' AND ua.category = 'Critical'",
+    "latency_s": 7.082,
+    "output_tokens": 38,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0158_en",
+    "language": "english",
+    "pred_sql": "SELECT COUNT(*) * 100.0 / (SELECT COUNT(*) FROM assessment_units u JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'MIZORAM' AND ua.assessment_year = '2024-2025') FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'MIZORAM' AND ua.assessment_year = '2024-2025' AND ua.category = 'Critical'",
+    "latency_s": 21.901,
+    "output_tokens": 140,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": false
+   },
+   {
+    "id": "IB_0191_hi",
+    "language": "hindi",
+    "pred_sql": "SELECT sa.future_availability_ham FROM state_assessments sa JOIN states s ON s.state_id = sa.state_id WHERE s.state_name = 'TRIPURA' AND sa.assessment_year = '2023-2024'",
+    "latency_s": 9.696,
+    "output_tokens": 56,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0192_hing",
+    "language": "hinglish",
+    "pred_sql": "SELECT sa.stage_of_extraction_pct FROM state_assessments sa JOIN states s ON s.state_id = sa.state_id WHERE s.state_name = 'JHARKHAND' AND sa.assessment_year = '2021-2022'",
+    "latency_s": 9.417,
+    "output_tokens": 56,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0193_ta",
+    "language": "tamil",
+    "pred_sql": "SELECT b.stage_of_extraction_pct - a.stage_of_extraction_pct FROM state_assessments a JOIN state_assessments b ON b.state_id = a.state_id JOIN states s ON s.state_id = a.state_id WHERE s.state_name = 'ARUNACHAL PRADESH' AND a.assessment_year = '2019-2020' AND b.assessment_year = '2024-2025'",
+    "latency_s": 15.826,
+    "output_tokens": 97,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": false
+   },
+   {
+    "id": "IB_0201_en",
+    "language": "english",
+    "pred_sql": "SELECT g.unit_type FROM state_unit_granularity g JOIN states s ON s.state_id = g.state_id WHERE s.state_name = 'CHANDIGARH' AND g.assessment_year = '2024-2025'",
+    "latency_s": 9.558,
+    "output_tokens": 56,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0236_hi",
+    "language": "hindi",
+    "pred_sql": "SELECT s.state_name, COUNT(*) AS n FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE ua.assessment_year = '2022-2023' AND ua.category = 'Critical' GROUP BY s.state_name ORDER BY n DESC, s.state_name LIMIT 5",
+    "latency_s": 15.639,
+    "output_tokens": 97,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0254_hing",
+    "language": "hinglish",
+    "pred_sql": "SELECT ua.category FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE u.unit_name = 'Havelighanpur' AND s.state_name = 'TELANGANA' AND ua.assessment_year = '2024-2025'",
+    "latency_s": 14.409,
+    "output_tokens": 89,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0297_ta",
+    "language": "tamil",
+    "pred_sql": "SELECT ua.extractable_resource_ham FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE u.unit_name = 'Hagaribommanahalli' AND ua.assessment_year = '2024-2025'",
+    "latency_s": 14.079,
+    "output_tokens": 85,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0301_en",
+    "language": "english",
+    "pred_sql": "SELECT ua.extraction_industrial_ham FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE u.unit_name = 'E Lungdar' AND d.district_name = 'SERCHHIP' AND s.state_name = 'MIZORAM' AND ua.assessment_year = '2022-2023'",
+    "latency_s": 16.711,
+    "output_tokens": 104,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": false
+   },
+   {
+    "id": "IB_0304_hi",
+    "language": "hindi",
+    "pred_sql": "SELECT ua.extraction_irrigation_ham FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE u.unit_name = 'BINNAKANDI' AND d.district_name = 'NAGARWAN' AND s.state_name = 'ASSAM' AND ua.assessment_year = '2024-2025'",
+    "latency_s": 17.205,
+    "output_tokens": 107,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": false
+   },
+   {
+    "id": "IB_0307_hing",
+    "language": "hinglish",
+    "pred_sql": "SELECT ua.extraction_irrigation_ham FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE u.unit_name = 'SURANKOTE' AND s.state_name = 'JAMMU AND KASHMIR' AND ua.assessment_year = '2024-2025'",
+    "latency_s": 15.764,
+    "output_tokens": 98,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0317_ta",
+    "language": "tamil",
+    "pred_sql": "SELECT ua.natural_discharge_ham FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE u.unit_name = 'Panchdevari' AND s.state_name = 'BIHAR' AND ua.assessment_year = '2023-2024'",
+    "latency_s": 15.483,
+    "output_tokens": 93,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0327_en",
+    "language": "english",
+    "pred_sql": "SELECT ua.recharge_rainfall_ham FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE u.unit_name = 'JOLAIBARI' AND s.state_name = 'TRIPURA' AND ua.assessment_year = '2023-2024'",
+    "latency_s": 15.299,
+    "output_tokens": 94,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0355_hi",
+    "language": "hindi",
+    "pred_sql": "SELECT COUNT(*) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'MANIPUR' AND ua.assessment_year = '2024-2025' AND ua.stage_of_extraction_pct > (SELECT sa.stage_of_extraction_pct FROM state_assessments sa JOIN states s2 ON s2.state_id = sa.state_id WHERE s2.state_name = 'MANIPUR' AND sa.assessment_year = '2024-2025') AND ua.annual_recharge_ham < (SELECT AVG(ua2.annual_recharge_ham) FROM unit_assessments ua2 JOIN assessment_units u2 ON u2.unit_id = ua2.unit_id JOIN states s3 ON s3.state_id = u2.state_id WHERE s3.state_name = 'MANIPUR' AND ua2.assessment_year = '2024-2025')",
+    "latency_s": 39.598,
+    "output_tokens": 225,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0366_hing",
+    "language": "hinglish",
+    "pred_sql": "SELECT u.unit_name FROM unit_assessments a JOIN unit_assessments b ON b.unit_id = a.unit_id JOIN assessment_units u ON u.unit_id = a.unit_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'GUJARAT' AND a.assessment_year = '2022-2023' AND b.assessment_year = '2023-2024' AND b.category = 'Safe' AND a.category = 'Semi-Critical' AND b.extraction_total_ham > a.extraction_total_ham * 1.10",
+    "latency_s": 21.668,
+    "output_tokens": 135,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": false
+   },
+   {
+    "id": "IB_0367_ta",
+    "language": "tamil",
+    "pred_sql": "SELECT u.unit_name FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'JHARKHAND' AND ua.assessment_year BETWEEN '2021-2022' AND '2024-2025' AND ua.extraction_total_ham > 10 * ua.extractable_resource_ham",
+    "latency_s": 22.131,
+    "output_tokens": 110,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": false
+   },
+   {
+    "id": "IB_0368_en",
+    "language": "english",
+    "pred_sql": "SELECT u.unit_name FROM unit_assessments a JOIN unit_assessments b ON b.unit_id = a.unit_id JOIN assessment_units u ON u.unit_id = a.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'MADHYA PRADESH' AND a.assessment_year = '2019-2020' AND b.assessment_year = '2024-2025' AND CASE b.category WHEN 'Safe' THEN 1 WHEN 'Semi-Critical' THEN 2 WHEN 'Critical' THEN 3 WHEN 'Over-Exploited' THEN 4 END > CASE a.category WHEN 'Safe' THEN 1 WHEN 'Semi-Critical' THEN 2 WHEN 'Critical' THEN 3 WHEN 'Over-Exploited' THEN 4 END AND b.extraction_total_ham > a.extraction_total_ham * 1.10",
+    "latency_s": 33.586,
+    "output_tokens": 215,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": false
+   }
+  ]
+ },
+ "cpu_bf16": {
+  "quant": "bf16",
+  "device": "cpu",
+  "questions": 12,
+  "torch_threads": 8,
+  "single_request_p50_s": 37.7,
+  "single_request_p95_s": 45.28,
+  "mean_s": 39.33,
+  "output_tokens_per_s": 2.6,
+  "wall_s": 472.1,
+  "ex_subset": 91.7,
+  "ex_subset_4bit_same_questions": 83.3,
+  "same_sql_as_4bit": 11,
+  "valid": 100.0,
+  "generation_s_per_correct": 42.91,
+  "peak_ram_mib": 11138,
+  "weights_mib": 7798,
+  "load_s": 4.5,
+  "rows": [
+   {
+    "id": "IB_0002_en",
+    "language": "english",
+    "pred_sql": "SELECT AVG(ua.stage_of_extraction_pct) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'ARUNACHAL PRADESH' AND ua.assessment_year = '2024-2025'",
+    "latency_s": 35.028,
+    "output_tokens": 88,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0007_hi",
+    "language": "hindi",
+    "pred_sql": "SELECT AVG(ua.stage_of_extraction_pct) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'KARNATAKA' AND ua.assessment_year = '2023-2024'",
+    "latency_s": 34.342,
+    "output_tokens": 84,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0009_hing",
+    "language": "hinglish",
+    "pred_sql": "SELECT AVG(ua.stage_of_extraction_pct) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'TAMILNADU' AND ua.assessment_year = '2019-2020'",
+    "latency_s": 34.363,
+    "output_tokens": 85,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0012_ta",
+    "language": "tamil",
+    "pred_sql": "SELECT u.unit_name FROM unit_assessments a JOIN unit_assessments b ON b.unit_id = a.unit_id JOIN assessment_units u ON u.unit_id = a.unit_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'ANDHRA PRADESH' AND a.assessment_year = '2022-2023' AND b.assessment_year = '2024-2025' AND a.category = 'Semi-Critical' AND b.category = 'Critical'",
+    "latency_s": 44.113,
+    "output_tokens": 117,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0016_en",
+    "language": "english",
+    "pred_sql": "SELECT u.unit_name FROM unit_assessments a JOIN unit_assessments b ON b.unit_id = a.unit_id JOIN assessment_units u ON u.unit_id = a.unit_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'JHARKHAND' AND a.assessment_year = '2019-2020' AND b.assessment_year = '2024-2025' AND a.category = 'Over-Exploited' AND b.category = 'Critical'",
+    "latency_s": 41.964,
+    "output_tokens": 115,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0025_hi",
+    "language": "hindi",
+    "pred_sql": "SELECT s.state_name, 100.0 * SUM(ua.category IN ('Critical', 'Over-Exploited')) / COUNT(*) AS pct FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name IN ('GOA', 'PUNJAB') AND ua.assessment_year = '2022-2023' GROUP BY s.state_name ORDER BY pct DESC",
+    "latency_s": 43.827,
+    "output_tokens": 121,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0026_hing",
+    "language": "hinglish",
+    "pred_sql": "SELECT s.state_name, 100.0 * SUM(ua.category IN ('Critical', 'Over-Exploited')) / COUNT(*) AS pct FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name IN ('KARNATAKA', 'JAMMU AND KASHMIR') AND ua.assessment_year = '2021-2022' GROUP BY s.state_name ORDER BY pct DESC",
+    "latency_s": 45.276,
+    "output_tokens": 127,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0029_ta",
+    "language": "tamil",
+    "pred_sql": "SELECT s.state_name, 100.0 * SUM(ua.category IN ('Critical', 'Over-Exploited')) / COUNT(*) AS pct FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name IN ('TELANGANA', 'LAKSHDWEEP') AND ua.assessment_year = '2024-2025' GROUP BY s.state_name ORDER BY pct DESC",
+    "latency_s": 45.884,
+    "output_tokens": 123,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0034_en",
+    "language": "english",
+    "pred_sql": "SELECT COUNT(*) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE d.district_name = 'MAHABUBABAD' AND s.state_name = 'TELANGANA' AND ua.assessment_year = '2019-2020' AND ua.category = 'Critical'",
+    "latency_s": 37.704,
+    "output_tokens": 98,
+    "correct": false,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0035_hi",
+    "language": "hindi",
+    "pred_sql": "SELECT COUNT(*) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE d.district_name = 'NALANDA' AND s.state_name = 'BIHAR' AND ua.assessment_year = '2021-2022' AND ua.category = 'Safe'",
+    "latency_s": 37.382,
+    "output_tokens": 96,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": false
+   },
+   {
+    "id": "IB_0052_hing",
+    "language": "hinglish",
+    "pred_sql": "SELECT COUNT(*) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'MEGHALAYA' AND ua.assessment_year = '2024-2025' AND ua.category = 'Over-Exploited'",
+    "latency_s": 35.164,
+    "output_tokens": 90,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   },
+   {
+    "id": "IB_0081_ta",
+    "language": "tamil",
+    "pred_sql": "SELECT COUNT(*) FROM unit_assessments ua JOIN assessment_units u ON u.unit_id = ua.unit_id JOIN districts d ON d.district_id = u.district_id JOIN states s ON s.state_id = u.state_id WHERE s.state_name = 'HARYANA' AND ua.assessment_year = '2019-2020' AND ua.stage_of_extraction_pct BETWEEN 50 AND 70",
+    "latency_s": 36.912,
+    "output_tokens": 92,
+    "correct": true,
+    "valid": true,
+    "same_sql_as_4bit": true
+   }
+  ]
+ },
+ "gpu_4bit_reused": {
+  "s_per_question": 7.82,
+  "single_request_p50_s": 7.51,
+  "single_request_p95_s": 14.08,
+  "output_tokens_per_s": 12.6,
+  "peak_vram_alloc_mib": 4106,
+  "source": "bench_inference.json (sequential reference, same 45 questions)"
+ }
+}

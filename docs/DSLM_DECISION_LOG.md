@@ -13,6 +13,13 @@ few-shot on seen structures; H3 QLoRA does *not* beat few-shot + retrieval on un
 queries); H4 4-bit loses < 2 EX points vs FP16 at about half the memory; H5 Hindi/Tamil drop more than English/Hinglish,
 partly explained by tokenizer fragmentation.
 
+**Hypothesis status (2026-12-08).** H1 few-shot > zero-shot: **supported** for all three models (all p <= 0.016).
+H2 fine-tuning > few-shot on seen structures: **supported** (3/3 seeds, p <= 0.007). H3 fine-tuning does not beat
+few-shot on unseen structures: **rejected** (3/3 seeds, +19.8 to +23.8 points, p = 1e-5). H4 4-bit loses < 2 points vs
+16-bit: **not testable as planned** (16-bit does not fit the GPU; CPU bf16 on 12 questions: 91.7% vs 83.3%, 1 question
+apart; 8-bit on 45 questions: 60.0% vs 64.4%, 2 questions apart; neither difference is interpretable at these sizes).
+H5 Hindi/Tamil trail English: **supported in direction** for every model (tokenizer link untested).
+
 ## Status
 
 | Milestone | State |
@@ -21,9 +28,9 @@ partly explained by tokenizer fragmentation.
 | M1 Benchmark v2 (unseen-structure split) + clustered statistics | **Done 2026-11-27** |
 | M2 Shared evaluation harness | **Done 2026-11-27** |
 | M3 Baselines (3 small models × zero/few-shot) + tokenizer inspection | **Done 2026-11-29** |
-| M4 QLoRA MVE (r = 16, 3 seeds) | **Seeds 0-1 done; seed 2 evaluating** |
-| M5 Post-generation pipeline + deployment (rank sweep deferred; API needs approval) | **Integrated and tested; snapping results for seeds 0-1; deployment runs after M4** |
-| M6 Serving / packaging, only what M5 justifies | Planned |
+| M4 QLoRA MVE (r = 16, 3 seeds) | **Done 2026-12-08** |
+| M5 Post-generation pipeline + deployment (rank sweep deferred; API needs approval) | **Done 2026-12-08** |
+| M6 Serving / packaging, only what M5 justifies | Next |
 
 ## Decisions
 
@@ -379,6 +386,41 @@ Two-seed spread on seen structures shrinks from +/- 3.7 to +/- 0.8 after snappin
 errors are mostly logic) unchanged. With the same post-processing, the fine-tuned 4B model beats the 8B model with
 retrieved examples on both splits.
 
+### M4 final (3 seeds): `experiments/dslm/m4_report.json`
+
+| Seed | test_seen (268) | test_unseen (328) | Valid SQL seen / unseen | vs base k = 3, seen (W/L, diff, p) | vs base k = 3, unseen |
+|---|---|---|---|---|---|
+| 0 | 59.0 [49.6, 68.7] | 43.0 [34.8, 51.8] | 99.3 / 83.8 | 55/24, +11.6, 0.0068 | 81/13, +20.7, 1e-5 |
+| 1 | 64.2 [54.9, 73.5] | 46.0 [37.5, 55.2] | 98.1 / 83.8 | 59/14, +16.8, 4e-5 | 89/11, +23.8, 1e-5 |
+| 2 | 60.1 [50.7, 69.4] | 42.1 [33.5, 50.9] | 98.9 / 75.6 | 55/21, +12.7, 0.002 | 81/16, +19.8, 1e-5 |
+| **Mean +/- sd** | **61.1 +/- 2.7** | **43.7 +/- 2.0** | | | |
+
+Base model with k = 3 retrieved examples: 47.4 / 22.3. The seed-to-seed spread (2.0-2.7 points) is small next to the
+gain over few-shot prompting (11.6-23.8 points).
+
+### M5 final: snapping with 3 seeds and deployment
+
+**Value snapping, 3 seeds** (`m5_pipeline.json`): fine-tuned raw -> snapped, test_seen 61.1 +/- 2.7 -> **81.1 +/- 0.6**,
+test_unseen 43.7 +/- 2.0 -> 44.2 +/- 2.4; 0 correct answers broken in any run. Seed 2 + snapping vs base k = 3 + snapping:
++20.1 / +20.1 (p = 1e-5); vs qwen3:8b k = 3 + snapping: +9.7 (p = 0.012) / +11.9 (p = 0.0028). All three seeds beat the
+8B reference on both splits after the same post-processing.
+
+**Deployment** (`m5_deploy.json`; seed 0 adapter; sequential single-request generation; predetermined subsets, D-58):
+
+| Deployment | Questions | Latency p50 / p95 | Output tok/s | Memory | EX on subset (4-bit on same questions) | Same SQL as 4-bit |
+|---|---|---|---|---|---|---|
+| **GPU, 4-bit NF4** (reused from the inference benchmark) | 45 | **7.51 / 14.08 s** | 12.6 | 4,106 MiB VRAM (allocated) | 64.4 (reference) | — |
+| GPU, 8-bit int8 | 45 | 15.30 / 22.69 s | 6.0 | 5,766 MiB VRAM; weights 4,333 MiB | 60.0 (64.4) | 32/45 |
+| CPU, bf16 (Ryzen 7 9700X, 8 threads) | 12 | 37.70 / 45.28 s | 2.6 | 11,138 MiB RAM peak; weights 7,798 MiB | 91.7 (83.3) | 11/12 |
+
+Generation seconds per correct answer: 8-bit GPU 26.8 s, CPU 42.9 s. The 4-bit "EX on subset" comes from the batch-4 DEV
+run (D-55), not from sequential decoding.
+
+**Reading:** 4-bit is the deployment choice on this machine: bitsandbytes 8-bit is **2.0x slower** than 4-bit (its int8
+kernels are slower, not faster) and no more accurate on these questions. The model runs on CPU alone at about 38 s per
+query with 11 GB of RAM: feasible offline, about 5x slower than the 4-bit GPU. Subset differences of 1-2 questions are
+not evidence for either precision being more accurate.
+
 ## Open issues
 
 | # | Issue | Plan |
@@ -388,3 +430,5 @@ retrieved examples on both splits.
 | O-3 | ~~Indus-1.1B-IT unverified~~ Resolved in M3: 1,024-token context, OSL-3.0, Hindi-only pre-training (D-33, D-38) | — |
 | O-4 | TRAIN v2 has 112 unique items (448 questions): even less data for fine-tuning | M4 data-scaling curve, generator restricted to TRAIN_v2 intents and non-test places |
 | O-5 | Unseen set is 33% multi-hop vs 6% for seen TEST | Report every seen/unseen comparison overall **and** per difficulty |
+| O-6 | Unseen-structure answers fail to execute more often (75.6-83.8% valid vs 98-99% on seen) | Error analysis of the non-executing queries (M6 or follow-up) |
+| O-7 | API reference model and LoRA rank sweep not run | Need approval / deferred |
