@@ -23,6 +23,10 @@ ap.add_argument("--alpha", type=int, default=32)
 a = ap.parse_args()
 if a.seed != 0 and (ROOT / "experiments/dslm/PAUSE_SEEDS").exists():
     sys.exit("seeds 1-2 paused (delete experiments/dslm/PAUSE_SEEDS to run them)")
+# inference configuration validated by scripts/dslm/bench_inference.py (D-55); seed 0's DEV/test runs used batch 4
+_ic = ROOT / "experiments/dslm/infer_config.json"
+_c = json.loads(_ic.read_text()) if _ic.exists() else {"batch": 4, "prefix_cache": False, "bucket": False}
+EVAL = ["--batch", str(_c["batch"]), *(["--prefix-cache"] if _c["prefix_cache"] else []), *(["--bucket"] if _c["bucket"] else [])]
 name = f"qwen3_4b_r{a.r}_s{a.seed}"
 ck = ROOT / "experiments/dslm/checkpoints" / name
 runs = ROOT / "experiments/dslm/runs"
@@ -46,14 +50,14 @@ for e in ([] if fixed else range(1, a.epochs + 1)):
     run = f"m4_{name}_e{e}_dev"
     if not (runs / f"{run}.summary.json").exists():
         sh(["scripts/dslm/evaluate.py", "--backend", "hf", "--model", MODEL, "--quant", "4bit", "--adapter", str(ck / f"epoch{e}"),
-            "--shots", "0", "--splits", "dev", "--batch", "4", "--name", run], run)
+            "--shots", "0", "--splits", "dev", *EVAL, "--name", run], run)
     dev_ex[e] = json.loads((runs / f"{run}.summary.json").read_text(encoding="utf-8"))["by_split"]["dev"]["ex"]
 best = fixed or max(dev_ex, key=lambda e: (dev_ex[e], -e))  # ties -> earlier epoch; seeds 1-2 reuse seed 0's
 print("DEV EX by epoch:", dev_ex, "-> epoch", best, flush=True)
 run = f"m4_{name}_best_test"
 if not (runs / f"{run}.summary.json").exists():
     sh(["scripts/dslm/evaluate.py", "--backend", "hf", "--model", MODEL, "--quant", "4bit", "--adapter", str(ck / f"epoch{best}"),
-        "--shots", "0", "--splits", *(TESTS if a.seed == 0 else TESTS[:2]), "--batch", "4", "--name", run], run)  # D-51
+        "--shots", "0", "--splits", *(TESTS if a.seed == 0 else TESTS[:2]), *EVAL, "--name", run], run)  # D-51
 (ROOT / f"experiments/dslm/m4_{name}_selection.json").write_text(json.dumps({"dev_ex_by_epoch": dev_ex, "best_epoch": best,
-                                                                    "epoch_from_seed0": bool(fixed)}, indent=1))
+                                                                    "epoch_from_seed0": bool(fixed), "eval_config": _c}, indent=1))
 print(time.strftime("%H:%M:%S"), "DONE", flush=True)
