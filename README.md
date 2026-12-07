@@ -50,6 +50,27 @@ flowchart LR
   X --> V[answer + numeric verifier]
 ```
 
+## Small-model fine-tuning track (QLoRA)
+
+Can a 4B model fine-tuned on a laptop GPU beat prompting, including on query structures it has never seen? Benchmark v2
+holds out 13 whole groups of SQL structures; statistics are clustered by item (each question exists in 4 languages).
+
+| System (execution accuracy) | Seen structures | Unseen structures |
+|---|---|---|
+| Qwen3-4B + 3 retrieved examples | 47.4% | 22.3% |
+| **Qwen3-4B + QLoRA (3 seeds)** | **61.1 +/- 2.7%** | **43.7 +/- 2.0%** |
+| **+ value snapping** | **81.1 +/- 0.6%** | **44.2 +/- 2.4%** |
+| qwen3:8b + 3 examples + value snapping | 71.3% | 30.5% |
+
+Single-request latency: 7.5 s median on the GPU in 4-bit (4.1 GB), 37.7 s on CPU only. Shared-prefix sequence packing made
+training 7.9x faster. Report: [`docs/DSLM_REPORT.md`](docs/DSLM_REPORT.md) · every decision with its impact:
+[`docs/DSLM_DECISION_LOG.md`](docs/DSLM_DECISION_LOG.md) · how to reproduce:
+[`docs/DSLM_REPRODUCIBILITY.md`](docs/DSLM_REPRODUCIBILITY.md).
+
+```powershell
+.venv-dslm\Scripts\python scripts\dslm\ask.py "How many blocks in Nalanda district, Bihar, were safe in 2021-22?"
+```
+
 ## Repository layout
 ```
 src/ingestion/  src/normalization/   crawl INGRES, flatten, cross-year crosswalk, build the SQLite DB
@@ -61,12 +82,14 @@ src/schema_linking/                  BM25 / embedding retrievers, contrastive fi
 src/entity_resolution/               gazetteer, Tamil/Devanagari romanisation, LR ranker
 src/tokenization/  src/grounding/    tokenizer study; numeric verifier
 src/pipeline/                        full pipeline, place linker, year rule, value snapping
+src/dslm/                            fine-tuning track: v2 splits, clustered stats, eval harness, QLoRA training, packing
 app/                                 Streamlit app
 scripts/                             one entry point per experiment (+ model_forensics, benchmark_perf)
-experiments/                         every result file; docs/  reports/  tests/ (69 tests)
+experiments/                         every result file; docs/  reports/  tests/
 ```
 
 ## Tests
 ```bash
-python -m pytest     # 69 tests
+python -m pytest     # 80 tests (main environment)
+.venv-dslm\Scripts\python -m pytest -q tests/test_dslm_*.py   # 26 fine-tuning-track tests
 ```

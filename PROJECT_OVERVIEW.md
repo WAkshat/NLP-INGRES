@@ -530,8 +530,7 @@ latency and memory cost? Full plan, hypotheses and every decision with its pros 
   (all p <= 0.016) but 3-4x less on unseen structures; every model roughly halves on unseen structures. Tamil trails
   English by 21 points (1.5B), 16 (4B), 5 (8B). Recommended fine-tuning base: Qwen3-4B. Evidence: `experiments/dslm/m3_report.json`.
 - **M4 QLoRA fine-tuning: done (3 seeds).** Qwen3-4B, 4-bit NF4 + LoRA r = 16 (33.0 M trainable parameters), 448
-  TRAIN_v2 questions, epoch 2 chosen on DEV. Shared-prefix packing made training 7.9x faster (56.2 -> 7.1 s per step;
-  peak VRAM 5.5 -> 4.5 GB). Execution accuracy, no examples in the prompt: **61.1 +/- 2.7% seen, 43.7 +/- 2.0% unseen
+  TRAIN_v2 questions, epoch 2 chosen on DEV. Shared-prefix packing made training 7.9x faster (56.2 -> 7.1 s per step). Execution accuracy, no examples in the prompt: **61.1 +/- 2.7% seen, 43.7 +/- 2.0% unseen
   structures**, vs 47.4% / 22.3% for the base model with 3 retrieved examples (every seed, p <= 0.007). H3 (fine-tuning
   would not help on unseen structures) was rejected.
 - **M5 pipeline post-processing and deployment: done.** Value snapping on the saved predictions (no regeneration):
@@ -539,7 +538,11 @@ latency and memory cost? Full plan, hypotheses and every decision with its pros 
   examples by about 10 points (seen) and 12-17 points (unseen) under the same post-processing. Deployment, single
   request: GPU 4-bit p50 7.5 s (4.1 GB VRAM); GPU 8-bit p50 15.3 s (2x slower, no more accurate); CPU bf16 p50 37.7 s
   (11.1 GB RAM). Evidence and every decision (D-01..D-60): `docs/DSLM_DECISION_LOG.md`.
-- Next: M6 — packaging, README section and final report. Deferred: LoRA rank sweep; paid API reference (needs approval).
+- **M6 packaging and report: done.** `scripts/dslm/ask.py` answers one question with the fine-tuned model (4-bit GPU, value
+  snapping, read-only execution; `--device cpu` without a GPU). Final report `docs/DSLM_REPORT.md`, reproduction guide
+  `docs/DSLM_REPRODUCIBILITY.md`, README section. Failure analysis: unseen-structure failures are mostly invented column
+  names (156 of 186). Correction: shared-prefix packing is 7.9x faster, but no peak-memory saving is claimed (full runs
+  peaked at 5.5-5.7 GB). Deferred: LoRA rank sweep; paid API reference (needs approval).
 
 ---
 
