@@ -1,0 +1,325 @@
+{
+ "config": {
+  "name": "m4_qwen3_4b_r16_s2_best_test",
+  "quant": "4bit",
+  "device": "cuda",
+  "adapter": "C:\\Users\\PC\\Desktop\\Claude coding\\majorproject\\experiments\\dslm\\checkpoints\\qwen3_4b_r16_s2\\epoch2",
+  "splits": [
+   "test_seen",
+   "test_unseen"
+  ],
+  "limit": null,
+  "prompt": "standard",
+  "batch": 4,
+  "bucket": false,
+  "prefix_cache": false,
+  "backend": "HFBackend",
+  "model": "Qwen/Qwen3-4B",
+  "shots": 0,
+  "max_new_tokens": 512,
+  "decoding": "greedy",
+  "seed": 0,
+  "retriever": null
+ },
+ "env": {
+  "python": "3.12.10",
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+  "packages": {
+   "torch": "2.11.0+cu128",
+   "transformers": "5.24.1",
+   "peft": "0.22.0",
+   "bitsandbytes": "0.50.2",
+   "sqlglot": "30.35.0"
+  },
+  "gpu_used_mib_at_end": 6919,
+  "git_commit": "da665bd",
+  "gpu": "NVIDIA GeForce RTX 5060, 621.01, 8151 MiB"
+ },
+ "overall": {
+  "n": 596,
+  "items": 149,
+  "ex": 50.2,
+  "ex_ci_cluster": [
+   43.5,
+   57.0
+  ],
+  "validity": 86.1,
+  "failure_rate": 13.9,
+  "failures": {
+   "exec_error": 83
+  }
+ },
+ "by_split": {
+  "test_seen": {
+   "n": 268,
+   "items": 67,
+   "ex": 60.1,
+   "ex_ci_cluster": [
+    50.7,
+    69.4
+   ],
+   "validity": 98.9,
+   "failure_rate": 1.1,
+   "failures": {
+    "exec_error": 3
+   }
+  },
+  "test_unseen": {
+   "n": 328,
+   "items": 82,
+   "ex": 42.1,
+   "ex_ci_cluster": [
+    33.5,
+    50.9
+   ],
+   "validity": 75.6,
+   "failure_rate": 24.4,
+   "failures": {
+    "exec_error": 80
+   }
+  }
+ },
+ "by_split_language": {
+  "test_seen": {
+   "english": {
+    "n": 67,
+    "items": 67,
+    "ex": 65.7,
+    "ex_ci_cluster": [
+     53.7,
+     76.1
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   },
+   "hindi": {
+    "n": 67,
+    "items": 67,
+    "ex": 59.7,
+    "ex_ci_cluster": [
+     49.3,
+     71.6
+    ],
+    "validity": 98.5,
+    "failure_rate": 1.5,
+    "failures": {
+     "exec_error": 1
+    }
+   },
+   "hinglish": {
+    "n": 67,
+    "items": 67,
+    "ex": 61.2,
+    "ex_ci_cluster": [
+     50.7,
+     73.1
+    ],
+    "validity": 97.0,
+    "failure_rate": 3.0,
+    "failures": {
+     "exec_error": 2
+    }
+   },
+   "tamil": {
+    "n": 67,
+    "items": 67,
+    "ex": 53.7,
+    "ex_ci_cluster": [
+     41.8,
+     65.7
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   }
+  },
+  "test_unseen": {
+   "english": {
+    "n": 82,
+    "items": 82,
+    "ex": 53.7,
+    "ex_ci_cluster": [
+     42.7,
+     64.6
+    ],
+    "validity": 75.6,
+    "failure_rate": 24.4,
+    "failures": {
+     "exec_error": 20
+    }
+   },
+   "hindi": {
+    "n": 82,
+    "items": 82,
+    "ex": 37.8,
+    "ex_ci_cluster": [
+     28.0,
+     47.6
+    ],
+    "validity": 72.0,
+    "failure_rate": 28.0,
+    "failures": {
+     "exec_error": 23
+    }
+   },
+   "hinglish": {
+    "n": 82,
+    "items": 82,
+    "ex": 43.9,
+    "ex_ci_cluster": [
+     32.9,
+     54.9
+    ],
+    "validity": 79.3,
+    "failure_rate": 20.7,
+    "failures": {
+     "exec_error": 17
+    }
+   },
+   "tamil": {
+    "n": 82,
+    "items": 82,
+    "ex": 32.9,
+    "ex_ci_cluster": [
+     23.2,
+     42.7
+    ],
+    "validity": 75.6,
+    "failure_rate": 24.4,
+    "failures": {
+     "exec_error": 20
+    }
+   }
+  }
+ },
+ "by_split_difficulty": {
+  "test_seen": {
+   "cross_year": {
+    "n": 48,
+    "items": 12,
+    "ex": 41.7,
+    "ex_ci_cluster": [
+     20.8,
+     62.5
+    ],
+    "validity": 95.8,
+    "failure_rate": 4.2,
+    "failures": {
+     "exec_error": 2
+    }
+   },
+   "filtered_aggregate": {
+    "n": 100,
+    "items": 25,
+    "ex": 83.0,
+    "ex_ci_cluster": [
+     71.0,
+     92.0
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   },
+   "multi_hop": {
+    "n": 16,
+    "items": 4,
+    "ex": 68.8,
+    "ex_ci_cluster": [
+     25.0,
+     100.0
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   },
+   "simple_lookup": {
+    "n": 104,
+    "items": 26,
+    "ex": 45.2,
+    "ex_ci_cluster": [
+     28.8,
+     61.5
+    ],
+    "validity": 99.0,
+    "failure_rate": 1.0,
+    "failures": {
+     "exec_error": 1
+    }
+   }
+  },
+  "test_unseen": {
+   "cross_year": {
+    "n": 88,
+    "items": 22,
+    "ex": 17.0,
+    "ex_ci_cluster": [
+     8.0,
+     27.3
+    ],
+    "validity": 58.0,
+    "failure_rate": 42.0,
+    "failures": {
+     "exec_error": 37
+    }
+   },
+   "filtered_aggregate": {
+    "n": 104,
+    "items": 26,
+    "ex": 81.7,
+    "ex_ci_cluster": [
+     74.0,
+     89.4
+    ],
+    "validity": 93.3,
+    "failure_rate": 6.7,
+    "failures": {
+     "exec_error": 7
+    }
+   },
+   "multi_hop": {
+    "n": 108,
+    "items": 27,
+    "ex": 11.1,
+    "ex_ci_cluster": [
+     2.8,
+     20.4
+    ],
+    "validity": 66.7,
+    "failure_rate": 33.3,
+    "failures": {
+     "exec_error": 36
+    }
+   },
+   "simple_lookup": {
+    "n": 28,
+    "items": 7,
+    "ex": 92.9,
+    "ex_ci_cluster": [
+     85.7,
+     100.0
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   }
+  }
+ },
+ "speed": {
+  "latency_kind": "batched_throughput_per_question",
+  "latency_p50_s": 2.729,
+  "latency_p95_s": 7.47,
+  "output_tokens_per_s": 35.1,
+  "mean_prompt_tokens": 1770.4,
+  "hit_max_tokens": 9,
+  "context_overflow": 0,
+  "generation_s_per_correct": 6.536
+ },
+ "memory": {
+  "weights_mib": 2601,
+  "load_s": 8.9,
+  "peak_ram_mib": 2348,
+  "peak_vram_mib": 4872
+ }
+}
