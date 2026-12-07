@@ -26,10 +26,12 @@ ap.add_argument("--alpha", type=int, default=32)
 ap.add_argument("--lr", type=float, default=2e-4)
 ap.add_argument("--accum", type=int, default=8)
 ap.add_argument("--max-steps", type=int)
+ap.add_argument("--stop-epoch", type=int, help="stop after this epoch, keeping the --epochs LR schedule")
 a = ap.parse_args()
 
 out = ROOT / "experiments/dslm/checkpoints" / a.name
-log = train(a.model, out, a.seed, a.epochs, a.r, a.alpha, lr=a.lr, accum=a.accum, max_steps=a.max_steps)
+log = train(a.model, out, a.seed, a.epochs, a.r, a.alpha, lr=a.lr, accum=a.accum, max_steps=a.max_steps,
+            stop_epoch=a.stop_epoch)
 (ROOT / "experiments/dslm/train_logs").mkdir(parents=True, exist_ok=True)
 shutil.copy(out / "train_log.json", ROOT / f"experiments/dslm/train_logs/{a.name}.json")
 print(json.dumps({k: v for k, v in log.items() if k != "steps"}, indent=1))

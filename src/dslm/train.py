@@ -88,7 +88,7 @@ def packed_loss(model, prefix: list[int], suffixes: list[tuple[list[int], int]],
 
 
 def train(model_id: str, out_dir: Path, seed: int = 0, epochs: int = 3, r: int = 16, alpha: int = 32,
-          dropout: float = 0.05, lr: float = 2e-4, accum: int = 8, max_steps: int | None = None,
+          dropout: float = 0.05, lr: float = 2e-4, accum: int = 8, max_steps: int | None = None, stop_epoch: int | None = None,
           train_rows: list[dict] | None = None, log_every: int = 1, ckpt_every: int = 8) -> dict:
     import numpy as np
     import torch
@@ -181,8 +181,9 @@ def train(model_id: str, out_dir: Path, seed: int = 0, epochs: int = 3, r: int =
         log["peak_vram_mib"] = round(torch.cuda.max_memory_allocated() / 2 ** 20)
         log["train_s"] = round(time.perf_counter() - t0, 1)
         (out_dir / "train_log.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
-        if max_steps and step >= max_steps:
-            break
+        if (max_steps and step >= max_steps) or (stop_epoch and epoch >= stop_epoch):
+            break             # stop_epoch: end early but keep the full `epochs` learning-rate schedule (D-50)
+    log["stop_epoch"] = stop_epoch
     log["s_per_step"] = round(log["train_s"] / step, 2)
     (out_dir / "train_log.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
     return log

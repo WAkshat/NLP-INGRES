@@ -34,21 +34,24 @@ def sh(args, log):
         sys.exit(f"failed: {args} (see {log}.stderr.log)")
 
 
-if not (ck / f"epoch{a.epochs}").exists():
+sel0 = ROOT / f"experiments/dslm/m4_qwen3_4b_r{a.r}_s0_selection.json"
+fixed = json.loads(sel0.read_text())["best_epoch"] if a.seed != 0 and sel0.exists() else None   # D-50
+if not (ck / f"epoch{fixed or a.epochs}").exists():
     sh(["scripts/dslm/m4_train.py", "--model", MODEL, "--name", name, "--seed", str(a.seed), "--epochs", str(a.epochs),
-        "--r", str(a.r), "--alpha", str(a.alpha)], f"m4_train_{name}")
+        "--r", str(a.r), "--alpha", str(a.alpha), *(["--stop-epoch", str(fixed)] if fixed else [])], f"m4_train_{name}")
 dev_ex = {}
-for e in range(1, a.epochs + 1):
+for e in ([] if fixed else range(1, a.epochs + 1)):
     run = f"m4_{name}_e{e}_dev"
     if not (runs / f"{run}.summary.json").exists():
         sh(["scripts/dslm/evaluate.py", "--backend", "hf", "--model", MODEL, "--quant", "4bit", "--adapter", str(ck / f"epoch{e}"),
-            "--shots", "0", "--splits", "dev", "--batch", "8", "--name", run], run)
+            "--shots", "0", "--splits", "dev", "--batch", "4", "--name", run], run)
     dev_ex[e] = json.loads((runs / f"{run}.summary.json").read_text(encoding="utf-8"))["by_split"]["dev"]["ex"]
-best = max(dev_ex, key=lambda e: (dev_ex[e], -e))           # ties -> earlier epoch
+best = fixed or max(dev_ex, key=lambda e: (dev_ex[e], -e))  # ties -> earlier epoch; seeds 1-2 reuse seed 0's
 print("DEV EX by epoch:", dev_ex, "-> epoch", best, flush=True)
 run = f"m4_{name}_best_test"
 if not (runs / f"{run}.summary.json").exists():
     sh(["scripts/dslm/evaluate.py", "--backend", "hf", "--model", MODEL, "--quant", "4bit", "--adapter", str(ck / f"epoch{best}"),
-        "--shots", "0", "--splits", *TESTS, "--batch", "8", "--name", run], run)
-(ROOT / f"experiments/dslm/m4_{name}_selection.json").write_text(json.dumps({"dev_ex_by_epoch": dev_ex, "best_epoch": best}, indent=1))
+        "--shots", "0", "--splits", *TESTS, "--batch", "4", "--name", run], run)
+(ROOT / f"experiments/dslm/m4_{name}_selection.json").write_text(json.dumps({"dev_ex_by_epoch": dev_ex, "best_epoch": best,
+                                                                    "epoch_from_seed0": bool(fixed)}, indent=1))
 print(time.strftime("%H:%M:%S"), "DONE", flush=True)
