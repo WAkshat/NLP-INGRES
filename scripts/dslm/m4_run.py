@@ -51,7 +51,7 @@ print("DEV EX by epoch:", dev_ex, "-> epoch", best, flush=True)
 run = f"m4_{name}_best_test"
 if not (runs / f"{run}.summary.json").exists():
     sh(["scripts/dslm/evaluate.py", "--backend", "hf", "--model", MODEL, "--quant", "4bit", "--adapter", str(ck / f"epoch{best}"),
-        "--shots", "0", "--splits", *TESTS, "--batch", "4", "--name", run], run)
+        "--shots", "0", "--splits", *(TESTS if a.seed == 0 else TESTS[:2]), "--batch", "4", "--name", run], run)  # D-51
 (ROOT / f"experiments/dslm/m4_{name}_selection.json").write_text(json.dumps({"dev_ex_by_epoch": dev_ex, "best_epoch": best,
                                                                     "epoch_from_seed0": bool(fixed)}, indent=1))
 print(time.strftime("%H:%M:%S"), "DONE", flush=True)
