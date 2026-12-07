@@ -1,0 +1,7 @@
+{
+ "batch": 4,
+ "prefix_cache": false,
+ "bucket": false,
+ "source": "experiments/dslm/bench_inference.log",
+ "reason": "same method as seed 0 (D-55): no batched configuration is token-identical to sequential on the real model (left-pad b4 44/45, prefix-cache b4 43/45); prefix cache gains only 1.22x"
+}

@@ -1,0 +1,193 @@
+{
+ "config": {
+  "name": "m4_qwen3_4b_r16_s0_e2_dev",
+  "quant": "4bit",
+  "device": "cuda",
+  "adapter": "C:\\Users\\PC\\Desktop\\Claude coding\\majorproject\\experiments\\dslm\\checkpoints\\qwen3_4b_r16_s0\\epoch2",
+  "splits": [
+   "dev"
+  ],
+  "limit": null,
+  "prompt": "standard",
+  "batch": 4,
+  "backend": "HFBackend",
+  "model": "Qwen/Qwen3-4B",
+  "shots": 0,
+  "max_new_tokens": 512,
+  "decoding": "greedy",
+  "seed": 0,
+  "retriever": null
+ },
+ "env": {
+  "python": "3.12.10",
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+  "packages": {
+   "torch": "2.11.0+cu128",
+   "transformers": "5.24.1",
+   "peft": "0.22.0",
+   "bitsandbytes": "0.50.2",
+   "sqlglot": "30.35.0"
+  },
+  "gpu_used_mib_at_end": 7507,
+  "git_commit": "3a9796d",
+  "gpu": "NVIDIA GeForce RTX 5060, 621.01, 8151 MiB"
+ },
+ "overall": {
+  "n": 180,
+  "items": 45,
+  "ex": 64.4,
+  "ex_ci_cluster": [
+   51.1,
+   77.2
+  ],
+  "validity": 98.3,
+  "failure_rate": 1.7,
+  "failures": {
+   "exec_error": 3
+  }
+ },
+ "by_split": {
+  "dev": {
+   "n": 180,
+   "items": 45,
+   "ex": 64.4,
+   "ex_ci_cluster": [
+    51.1,
+    77.2
+   ],
+   "validity": 98.3,
+   "failure_rate": 1.7,
+   "failures": {
+    "exec_error": 3
+   }
+  }
+ },
+ "by_split_language": {
+  "dev": {
+   "english": {
+    "n": 45,
+    "items": 45,
+    "ex": 62.2,
+    "ex_ci_cluster": [
+     48.9,
+     75.6
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   },
+   "hindi": {
+    "n": 45,
+    "items": 45,
+    "ex": 66.7,
+    "ex_ci_cluster": [
+     53.3,
+     80.0
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   },
+   "hinglish": {
+    "n": 45,
+    "items": 45,
+    "ex": 68.9,
+    "ex_ci_cluster": [
+     55.6,
+     82.2
+    ],
+    "validity": 95.6,
+    "failure_rate": 4.4,
+    "failures": {
+     "exec_error": 2
+    }
+   },
+   "tamil": {
+    "n": 45,
+    "items": 45,
+    "ex": 60.0,
+    "ex_ci_cluster": [
+     46.7,
+     73.3
+    ],
+    "validity": 97.8,
+    "failure_rate": 2.2,
+    "failures": {
+     "exec_error": 1
+    }
+   }
+  }
+ },
+ "by_split_difficulty": {
+  "dev": {
+   "cross_year": {
+    "n": 12,
+    "items": 3,
+    "ex": 91.7,
+    "ex_ci_cluster": [
+     75.0,
+     100.0
+    ],
+    "validity": 91.7,
+    "failure_rate": 8.3,
+    "failures": {
+     "exec_error": 1
+    }
+   },
+   "filtered_aggregate": {
+    "n": 84,
+    "items": 21,
+    "ex": 59.5,
+    "ex_ci_cluster": [
+     40.5,
+     78.6
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   },
+   "multi_hop": {
+    "n": 40,
+    "items": 10,
+    "ex": 70.0,
+    "ex_ci_cluster": [
+     40.0,
+     100.0
+    ],
+    "validity": 95.0,
+    "failure_rate": 5.0,
+    "failures": {
+     "exec_error": 2
+    }
+   },
+   "simple_lookup": {
+    "n": 44,
+    "items": 11,
+    "ex": 61.4,
+    "ex_ci_cluster": [
+     34.1,
+     88.6
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   }
+  }
+ },
+ "speed": {
+  "latency_p50_s": 2.799,
+  "latency_p95_s": 4.853,
+  "output_tokens_per_s": 33.4,
+  "mean_prompt_tokens": 1768.0,
+  "hit_max_tokens": 0,
+  "context_overflow": 0,
+  "generation_s_per_correct": 4.551
+ },
+ "memory": {
+  "weights_mib": 2601,
+  "load_s": 6.6,
+  "peak_ram_mib": 2347,
+  "peak_vram_mib": 4850
+ }
+}

@@ -1,0 +1,173 @@
+{
+ "seeds_done": [
+  0
+ ],
+ "per_seed": {
+  "0": {
+   "test_seen": {
+    "n": 268,
+    "ex": 59.0,
+    "ci": [
+     49.6,
+     68.7
+    ],
+    "valid": 99.3
+   },
+   "test_unseen": {
+    "n": 328,
+    "ex": 43.0,
+    "ci": [
+     34.8,
+     51.8
+    ],
+    "valid": 83.8
+   },
+   "hard_test_seen": {
+    "n": 196,
+    "ex": 42.3,
+    "ci": [
+     32.1,
+     53.1
+    ],
+    "valid": 99.5
+   },
+   "hard_test_unseen": {
+    "n": 64,
+    "ex": 26.6,
+    "ci": [
+     10.9,
+     45.3
+    ],
+    "valid": 89.1
+   }
+  }
+ },
+ "paired": [
+  {
+   "seed": 0,
+   "vs": "base_k0",
+   "split": "test_seen",
+   "n_questions": 268,
+   "n_items": 67,
+   "wins": 99,
+   "losses": 9,
+   "diff_pp": 33.58,
+   "diff_ci_pp": [
+    23.13,
+    43.66
+   ],
+   "p_cluster_permutation": 9.99990000099999e-06
+  },
+  {
+   "seed": 0,
+   "vs": "base_k3",
+   "split": "test_seen",
+   "n_questions": 268,
+   "n_items": 67,
+   "wins": 55,
+   "losses": 24,
+   "diff_pp": 11.57,
+   "diff_ci_pp": [
+    4.1,
+    18.67
+   ],
+   "p_cluster_permutation": 0.006819931800681993
+  },
+  {
+   "seed": 0,
+   "vs": "base_k0",
+   "split": "test_unseen",
+   "n_questions": 328,
+   "n_items": 82,
+   "wins": 104,
+   "losses": 11,
+   "diff_pp": 28.35,
+   "diff_ci_pp": [
+    20.73,
+    36.28
+   ],
+   "p_cluster_permutation": 9.99990000099999e-06
+  },
+  {
+   "seed": 0,
+   "vs": "base_k3",
+   "split": "test_unseen",
+   "n_questions": 328,
+   "n_items": 82,
+   "wins": 81,
+   "losses": 13,
+   "diff_pp": 20.73,
+   "diff_ci_pp": [
+    14.02,
+    27.74
+   ],
+   "p_cluster_permutation": 9.99990000099999e-06
+  },
+  {
+   "seed": 0,
+   "vs": "base_k3",
+   "split": "hard_test_seen",
+   "n_questions": 196,
+   "n_items": 49,
+   "wins": 29,
+   "losses": 15,
+   "diff_pp": 7.14,
+   "diff_ci_pp": [
+    -0.51,
+    15.31
+   ],
+   "p_cluster_permutation": 0.1039189608103919
+  },
+  {
+   "seed": 0,
+   "vs": "base_k3",
+   "split": "hard_test_unseen",
+   "n_questions": 64,
+   "n_items": 16,
+   "wins": 12,
+   "losses": 3,
+   "diff_pp": 14.06,
+   "diff_ci_pp": [
+    1.56,
+    29.69
+   ],
+   "p_cluster_permutation": 0.11802881971180289
+  }
+ ],
+ "by_language": {
+  "base_k0": {
+   "english": 29.5,
+   "hindi": 18.8,
+   "hinglish": 17.4,
+   "tamil": 12.1
+  },
+  "base_k3": {
+   "english": 43.0,
+   "hindi": 29.5,
+   "hinglish": 34.2,
+   "tamil": 27.5
+  },
+  "ft_s0": {
+   "english": 58.4,
+   "hindi": 49.0,
+   "hinglish": 53.7,
+   "tamil": 39.6
+  }
+ },
+ "seed_spread": {
+  "test_seen": {
+   "seeds": 1,
+   "mean": 59.0,
+   "sd": null,
+   "min": 59.0,
+   "max": 59.0
+  },
+  "test_unseen": {
+   "seeds": 1,
+   "mean": 43.0,
+   "sd": null,
+   "min": 43.0,
+   "max": 43.0
+  }
+ }
+}

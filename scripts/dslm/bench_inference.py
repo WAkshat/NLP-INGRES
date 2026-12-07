@@ -110,7 +110,7 @@ def run(batch, cache, bucket=False):
             "single_request_p95_s": round(lat[int(0.95 * (len(lat) - 1))], 2) if batch == 1 else None,
             "peak_vram_alloc_mib": round(torch.cuda.max_memory_allocated() / 2 ** 20),
             "peak_dedicated_mib": s.ded, "peak_shared_mib": s.sh, "peak_card_used_mib": s.card,
-            "spill": bool(s.sh - (idle_sh or 0) > 256 or s.card > CARD_MIB - 300), "_toks": toks}
+            "spill": bool(s.sh - (idle_sh or 0) > 256), "_toks": toks}   # card total includes other apps: reported, not used
 
 
 def validate(r):
@@ -137,7 +137,8 @@ for bs in (4, 8, 16, 32):
     if prev and r["questions_per_s"] < 1.05 * prev:
         break
     prev = r["questions_per_s"]
-best = max((r for r in results if r["valid"] and r["batch"] > 1), key=lambda r: r["questions_per_s"])
+cands = [r for r in results if r["valid"] and r["batch"] > 1]
+best = max(cands, key=lambda r: r["questions_per_s"]) if cands else results[1]   # fall back to seed 0's method
 rb = validate(run(best["batch"], best["prefix_cache"], bucket=True))
 results.append(rb)
 if rb["valid"] and rb["questions_per_s"] >= 1.03 * best["questions_per_s"]:

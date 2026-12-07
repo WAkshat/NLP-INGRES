@@ -1,0 +1,82 @@
+{
+ "adapter": "experiments/dslm/checkpoints/qwen3_4b_r16_s0/epoch2",
+ "subset_questions": 45,
+ "note": "run stopped after 3 configurations (selection crashed: no configuration met the strict token-identity rule); recovered from bench_inference.log",
+ "results": [
+  {
+   "batch": 1,
+   "prefix_cache": false,
+   "bucket": false,
+   "wall_s": 351.9,
+   "questions_per_s": 0.128,
+   "s_per_question": 7.82,
+   "output_tokens_per_s": 12.6,
+   "padding_tokens": 0,
+   "single_request_p50_s": 7.51,
+   "single_request_p95_s": 14.08,
+   "peak_vram_alloc_mib": 4106,
+   "peak_dedicated_mib": 6740,
+   "peak_shared_mib": 142,
+   "peak_card_used_mib": 7774,
+   "spill": false,
+   "identical_tokens": 45,
+   "identical_sql": 45,
+   "valid": true,
+   "spill_shared_memory_growth": false
+  },
+  {
+   "batch": 4,
+   "prefix_cache": false,
+   "bucket": false,
+   "wall_s": 141.5,
+   "questions_per_s": 0.318,
+   "s_per_question": 3.14,
+   "output_tokens_per_s": 31.4,
+   "padding_tokens": 2320,
+   "single_request_p50_s": null,
+   "single_request_p95_s": null,
+   "peak_vram_alloc_mib": 4815,
+   "peak_dedicated_mib": 6740,
+   "peak_shared_mib": 78,
+   "peak_card_used_mib": 7691,
+   "spill": false,
+   "identical_tokens": 44,
+   "identical_sql": 44,
+   "valid": false,
+   "spill_shared_memory_growth": false
+  },
+  {
+   "batch": 4,
+   "prefix_cache": true,
+   "bucket": false,
+   "wall_s": 115.5,
+   "questions_per_s": 0.389,
+   "s_per_question": 2.57,
+   "output_tokens_per_s": 38.4,
+   "padding_tokens": 2320,
+   "single_request_p50_s": null,
+   "single_request_p95_s": null,
+   "peak_vram_alloc_mib": 4132,
+   "peak_dedicated_mib": 7168,
+   "peak_shared_mib": 142,
+   "peak_card_used_mib": 7871,
+   "spill": true,
+   "identical_tokens": 43,
+   "identical_sql": 43,
+   "valid": false,
+   "spill_shared_memory_growth": false
+  }
+ ],
+ "speedup_vs_sequential": {
+  "1": 1.0,
+  "4": 2.48,
+  "4-cache": 3.04
+ },
+ "selected": {
+  "batch": 4,
+  "prefix_cache": false,
+  "bucket": false,
+  "source": "experiments/dslm/bench_inference.log",
+  "reason": "same method as seed 0 (D-55): no batched configuration is token-identical to sequential on the real model (left-pad b4 44/45, prefix-cache b4 43/45); prefix cache gains only 1.22x"
+ }
+}

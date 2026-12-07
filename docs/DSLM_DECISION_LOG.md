@@ -21,7 +21,7 @@ partly explained by tokenizer fragmentation.
 | M1 Benchmark v2 (unseen-structure split) + clustered statistics | **Done 2026-11-27** |
 | M2 Shared evaluation harness | **Done 2026-11-27** |
 | M3 Baselines (3 small models × zero/few-shot) + tokenizer inspection | **Done 2026-11-29** |
-| M4 QLoRA MVE (r = 16, 3 seeds) | **Running** (seed 0) |
+| M4 QLoRA MVE (r = 16, 3 seeds) | **Seed 0 done; seeds 1-2 running** |
 | M5 Ablations: rank, quantisation, CPU/GPU, API reference | Planned |
 | M6 Serving / packaging, only what M5 justifies | Planned |
 
@@ -76,6 +76,15 @@ partly explained by tokenizer fragmentation.
 | D-45 | 11-30 | **Training example = the exact evaluation prompt (k = 0) + "```sql\n<gold SQL>\n```" + end-of-turn token; TRAIN_v2 only (448 examples)** | Base and fine-tuned models then differ only in their weights, so "base vs fine-tuned" is a clean comparison; the end-of-turn token teaches the model to stop (zero-shot base runs often hit the 512-token limit) | Train with retrieved examples in the prompt (longer sequences, slower); schema-free prompt (faster, but changes two things at once) | Clean comparison; no new prompt format | 95% of each sequence is the same schema prefix (1,766 of ~1,862 tokens): most compute is spent re-reading it |
 | D-46 | 11-30 | **Hyper-parameters:** LoRA r = 16, alpha = 32, dropout 0.05 on all 7 projections (33,030,144 trainable parameters); AdamW lr 2e-4, no weight decay, 10% linear warm-up then linear decay, clip 1.0, effective batch 8 (micro-batch 1); **2 epochs, adapter saved per epoch, epoch chosen by DEV EX** | Standard QLoRA settings (D-07); 2 not 3 epochs because one epoch takes about 52 min here and the loss falls from 1.25 to 0.23 within 3 steps, so the model learns the format fast and a 3rd pass over only 112 distinct queries mostly risks memorising | Tune lr / epochs on DEV (several hours per trial) | One pre-declared configuration; DEV-only selection, tests run once | Not tuned; rank is varied in M5 |
 | D-47 | 11-30 | **Seed 0 first; seeds 1 and 2 after reviewing it** | One seed takes about 2.5 h (train about 1.75 h + evaluation); the brief's 3 seeds would take about 7.5 h | Launch all 3 at once | Results and problems seen after 2.5 h, not 7.5 h | A single seed cannot show run-to-run variance; reported as such until seeds 1-2 run |
+| D-48 | 11-30 | **Resumable training:** adapter, optimiser, scheduler and step saved every 8 steps; log written every step | The PC is paused often; a stop before an epoch ended lost all progress (11 min once) | Epoch-level saves only | A stop costs at most 8 steps (about 1 min after D-49) | A resumed run is close to, not bit-identical with, an uninterrupted one (dropout RNG not restored) |
+| D-49 | 12-07 | **Shared-prefix packing for training:** the 8 examples of an optimiser step form one sequence [prefix][s1]...[s8]; a 4-D mask lets each example see only the prefix and itself; positions continue from the prefix | 1,696 of each example's ~1,860 tokens are the same system + schema + conventions prefix; within one step the weights are fixed, so the prefix needs computing once | Prefix KV caching (not possible across steps: LoRA changes q/k/v); shorter prompts (changes the experiment) | Tokens per step **14,828 -> 2,956**; **56.2 -> 7.1 s/step** (whole run: 168 steps in 1,192 s); peak VRAM **5,471 -> 4,495 MiB**. Loss and every gradient equal separate passes exactly on a tiny fp32 model (unit test); on Qwen3-4B (bf16/4-bit) loss 0.6160 vs 0.6112 (0.8%, rounding) | Different floating-point summation order than separate passes |
+| D-46b | 12-07 | **3 epochs restored** (D-46 had cut to 2 for time only), epoch still chosen on DEV | With D-49 an epoch takes about 7 min instead of 52; decided before any result was seen | Keep 2 | Standard setting; DEV picks the epoch | — |
+| D-50 | 12-07 | **Seeds 1-2 reuse seed 0's DEV-chosen epoch (2)**: same 3-epoch learning-rate schedule, training stops after epoch 2 | Saves 2 x (3 DEV evaluations + 1 epoch of training), about 40 min | Choose per seed on DEV (the original plan) | Same schedule position for every seed, so the checkpoints are comparable | The epoch choice rests on one seed's DEV score (epochs 2 and 3 tied at 64.4%; the earlier one is taken) |
+| D-51 | 12-07 | **Hard splits (noise) evaluated for seed 0 only**; seeds 1-2 on test_seen + test_unseen | Saves about 13 min per seed; the hypotheses are tested on the two main splits | All splits for every seed | Faster | Noise-robustness numbers have no seed spread |
+| D-52 | 12-07 | **Shared-prefix KV cache for inference implemented, not adopted for M4** (prefix computed once; rows laid out [prefix][pads][question], position ids from the attention mask) | Same 1,696-token prefix in every prompt | — | Exact on a tiny fp32 model (unit test, including batch size 1). On Qwen3-4B + adapter: **3.04x faster than sequential, 1.22x faster than left-padded batch 4**; peak allocated VRAM 4,132 vs 4,815 MiB | 43/45 identical greedy tokens vs sequential (left-pad batch 4: 44/45); adopting it would mix two evaluation paths across seeds for about 10 min of saving. Kept for M5's deployment-throughput measurement |
+| D-53 | 12-07 | Length bucketing implemented (opt-in), not benchmarked | Prompt lengths vary only 1,717-1,888 tokens; batches wait for the longest *output*, which prompt length does not predict | — | Order restored in results and files | Expected gain small; not measured |
+| D-54 | 12-07 | **Adapter evaluation at batch 4, not 8** | Measured: batch 8 with the LoRA adapter filled the card (7.8 GB in use, other apps about 2.4 GB) and ran at 7.5 s/question | Batch 8 | **3.06 s/question** at batch 4 (2.5x faster) | — |
+| D-55 | 12-07 | **Seeds 1-2 evaluated exactly like seed 0 (left-padded batch 4).** Finding: on the GPU, batched greedy decoding is **not batch-invariant**: 1 of 45 DEV answers differs between batch 4 and batch 1 (bf16/4-bit kernels sum in a different order for different batch shapes) | Consistency across seeds matters more than 10 minutes | Prefix cache (D-52); sequential batch 1 (2.5x slower) | Identical evaluation path for all three seeds | Results depend very slightly on batch size; all M3/M4 runs are batched, and this sensitivity (about 1 in 45 answers) is now measured and stated |
 
 ## Measurements
 
@@ -281,6 +290,49 @@ answer 96.6; max 2,128), micro-batch 1, gradient checkpointing.
 | **without it (D-44)** | **5,471 MiB** | 268 MiB | **56.2 s** |
 
 Loss over the first 3 steps of the second check: 1.251 -> 0.635 -> 0.230.
+
+### M4 results, seed 0: `experiments/dslm/m4_report.json`
+
+Qwen3-4B, 4-bit NF4 + LoRA r = 16, trained on TRAIN_v2 (448 questions) with the k = 0 prompt; epoch chosen on DEV:
+epoch 1 54.4%, epoch 2 64.4%, epoch 3 64.4% (tie -> epoch 2). Training 168 steps in 1,192 s (D-49). Test evaluation once.
+
+| Model | test_seen (268) | test_unseen (328) | hard_seen (196) | hard_unseen (64) | Valid SQL seen / unseen |
+|---|---|---|---|---|---|
+| Base, k = 0 | 25.4 | 14.6 | — | — | 85% / 83% |
+| Base, k = 3 retrieved examples | 47.4 | 22.3 | 35.2 | 12.5 | 96% / 88% |
+| **Fine-tuned, seed 0, k = 0** | **59.0 [49.6, 68.7]** | **43.0 [34.8, 51.8]** | 42.3 [32.1, 53.1] | 26.6 [10.9, 45.3] | 99.3% / 83.8% |
+
+| Fine-tuned vs | Split | W/L | Difference (95% CI) | p |
+|---|---|---|---|---|
+| base k = 0 | seen | 99/9 | +33.6 [+23.1, +43.7] | 1e-5 |
+| base k = 0 | unseen | 104/11 | +28.4 [+20.7, +36.3] | 1e-5 |
+| base k = 3 | seen | 55/24 | **+11.6 [+4.1, +18.7]** | 0.0068 |
+| base k = 3 | unseen | 81/13 | **+20.7 [+14.0, +27.7]** | 1e-5 |
+| base k = 3 | hard seen | 29/15 | +7.1 [-0.5, +15.3] | 0.10 |
+| base k = 3 | hard unseen | 12/3 | +14.1 [+1.6, +29.7] | 0.12 |
+
+By language (test_seen + test_unseen): base k = 3 -> fine-tuned: English 43.0 -> 58.4, Hindi 29.5 -> 49.0, Hinglish 34.2 -> 53.7,
+Tamil 27.5 -> 39.6.
+
+**Hypotheses:** H2 (fine-tuning beats few-shot on seen structures) **supported**. H3 (fine-tuning does *not* beat few-shot
+on unseen structures) **rejected**: the gain on unseen structures (+20.7) is larger than on seen ones. No leakage path:
+training used TRAIN_v2 only (no held-out cluster), and the epoch was chosen on DEV_v2 (no held-out cluster). Remaining
+weakness: 16% of the fine-tuned model's unseen-structure queries do not execute (83.8% valid vs 99.3% on seen).
+Single seed so far; seeds 1-2 give the spread.
+
+### Inference benchmark (D-52..D-55): `experiments/dslm/bench_inference.json`
+
+Qwen3-4B + seed 0 adapter, 45 DEV questions (one per item, languages rotating), k = 0 prompt, greedy, 512 max tokens.
+
+| Configuration | s / question | Speedup | Identical greedy tokens vs sequential | Peak allocated VRAM | Shared GPU memory |
+|---|---|---|---|---|---|
+| Sequential (batch 1) | 7.82 (single-request p50 7.51, p95 14.08) | 1.00x | 45/45 (reference) | 4,106 MiB | 142 MiB |
+| Left-padded batch 4 (M3/M4 method) | 3.14 | 2.48x | 44/45 | 4,815 MiB | 78 MiB |
+| Shared-prefix cache, batch 4 | 2.57 | 3.04x | 43/45 | 4,132 MiB | 142 MiB |
+
+The run stopped after these three: the selection step required exact token identity with sequential decoding, which no
+batched configuration meets on this GPU (D-55). Its "spill" flag counted the whole card (7,871 MiB including other apps);
+the process's shared GPU memory never grew, so there was no spill. Both defects are fixed in the script.
 
 ## Open issues
 

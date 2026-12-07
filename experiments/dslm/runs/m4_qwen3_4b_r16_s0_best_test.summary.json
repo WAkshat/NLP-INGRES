@@ -1,0 +1,570 @@
+{
+ "config": {
+  "name": "m4_qwen3_4b_r16_s0_best_test",
+  "quant": "4bit",
+  "device": "cuda",
+  "adapter": "C:\\Users\\PC\\Desktop\\Claude coding\\majorproject\\experiments\\dslm\\checkpoints\\qwen3_4b_r16_s0\\epoch2",
+  "splits": [
+   "test_seen",
+   "test_unseen",
+   "hard_test_seen",
+   "hard_test_unseen"
+  ],
+  "limit": null,
+  "prompt": "standard",
+  "batch": 4,
+  "backend": "HFBackend",
+  "model": "Qwen/Qwen3-4B",
+  "shots": 0,
+  "max_new_tokens": 512,
+  "decoding": "greedy",
+  "seed": 0,
+  "retriever": null
+ },
+ "env": {
+  "python": "3.12.10",
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+  "packages": {
+   "torch": "2.11.0+cu128",
+   "transformers": "5.24.1",
+   "peft": "0.22.0",
+   "bitsandbytes": "0.50.2",
+   "sqlglot": "30.35.0"
+  },
+  "gpu_used_mib_at_end": 7026,
+  "git_commit": "26dc5ad",
+  "gpu": "NVIDIA GeForce RTX 5060, 621.01, 8151 MiB"
+ },
+ "overall": {
+  "n": 856,
+  "items": 214,
+  "ex": 46.6,
+  "ex_ci_cluster": [
+   41.4,
+   51.6
+  ],
+  "validity": 92.6,
+  "failure_rate": 7.4,
+  "failures": {
+   "exec_error": 63
+  }
+ },
+ "by_split": {
+  "hard_test_seen": {
+   "n": 196,
+   "items": 49,
+   "ex": 42.3,
+   "ex_ci_cluster": [
+    32.1,
+    53.1
+   ],
+   "validity": 99.5,
+   "failure_rate": 0.5,
+   "failures": {
+    "exec_error": 1
+   }
+  },
+  "hard_test_unseen": {
+   "n": 64,
+   "items": 16,
+   "ex": 26.6,
+   "ex_ci_cluster": [
+    10.9,
+    45.3
+   ],
+   "validity": 89.1,
+   "failure_rate": 10.9,
+   "failures": {
+    "exec_error": 7
+   }
+  },
+  "test_seen": {
+   "n": 268,
+   "items": 67,
+   "ex": 59.0,
+   "ex_ci_cluster": [
+    49.6,
+    68.7
+   ],
+   "validity": 99.3,
+   "failure_rate": 0.7,
+   "failures": {
+    "exec_error": 2
+   }
+  },
+  "test_unseen": {
+   "n": 328,
+   "items": 82,
+   "ex": 43.0,
+   "ex_ci_cluster": [
+    34.8,
+    51.8
+   ],
+   "validity": 83.8,
+   "failure_rate": 16.2,
+   "failures": {
+    "exec_error": 53
+   }
+  }
+ },
+ "by_split_language": {
+  "hard_test_seen": {
+   "english": {
+    "n": 49,
+    "items": 49,
+    "ex": 53.1,
+    "ex_ci_cluster": [
+     38.8,
+     67.3
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   },
+   "hindi": {
+    "n": 49,
+    "items": 49,
+    "ex": 42.9,
+    "ex_ci_cluster": [
+     30.6,
+     57.1
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   },
+   "hinglish": {
+    "n": 49,
+    "items": 49,
+    "ex": 38.8,
+    "ex_ci_cluster": [
+     26.5,
+     51.0
+    ],
+    "validity": 98.0,
+    "failure_rate": 2.0,
+    "failures": {
+     "exec_error": 1
+    }
+   },
+   "tamil": {
+    "n": 49,
+    "items": 49,
+    "ex": 34.7,
+    "ex_ci_cluster": [
+     22.4,
+     49.0
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   }
+  },
+  "hard_test_unseen": {
+   "english": {
+    "n": 16,
+    "items": 16,
+    "ex": 43.8,
+    "ex_ci_cluster": [
+     18.8,
+     68.8
+    ],
+    "validity": 93.8,
+    "failure_rate": 6.2,
+    "failures": {
+     "exec_error": 1
+    }
+   },
+   "hindi": {
+    "n": 16,
+    "items": 16,
+    "ex": 25.0,
+    "ex_ci_cluster": [
+     6.2,
+     50.0
+    ],
+    "validity": 93.8,
+    "failure_rate": 6.2,
+    "failures": {
+     "exec_error": 1
+    }
+   },
+   "hinglish": {
+    "n": 16,
+    "items": 16,
+    "ex": 12.5,
+    "ex_ci_cluster": [
+     0.0,
+     31.2
+    ],
+    "validity": 81.2,
+    "failure_rate": 18.8,
+    "failures": {
+     "exec_error": 3
+    }
+   },
+   "tamil": {
+    "n": 16,
+    "items": 16,
+    "ex": 25.0,
+    "ex_ci_cluster": [
+     6.2,
+     50.0
+    ],
+    "validity": 87.5,
+    "failure_rate": 12.5,
+    "failures": {
+     "exec_error": 2
+    }
+   }
+  },
+  "test_seen": {
+   "english": {
+    "n": 67,
+    "items": 67,
+    "ex": 65.7,
+    "ex_ci_cluster": [
+     55.2,
+     76.2
+    ],
+    "validity": 98.5,
+    "failure_rate": 1.5,
+    "failures": {
+     "exec_error": 1
+    }
+   },
+   "hindi": {
+    "n": 67,
+    "items": 67,
+    "ex": 59.7,
+    "ex_ci_cluster": [
+     47.8,
+     71.6
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   },
+   "hinglish": {
+    "n": 67,
+    "items": 67,
+    "ex": 62.7,
+    "ex_ci_cluster": [
+     50.7,
+     74.6
+    ],
+    "validity": 98.5,
+    "failure_rate": 1.5,
+    "failures": {
+     "exec_error": 1
+    }
+   },
+   "tamil": {
+    "n": 67,
+    "items": 67,
+    "ex": 47.8,
+    "ex_ci_cluster": [
+     35.8,
+     59.7
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   }
+  },
+  "test_unseen": {
+   "english": {
+    "n": 82,
+    "items": 82,
+    "ex": 52.4,
+    "ex_ci_cluster": [
+     41.5,
+     62.2
+    ],
+    "validity": 80.5,
+    "failure_rate": 19.5,
+    "failures": {
+     "exec_error": 16
+    }
+   },
+   "hindi": {
+    "n": 82,
+    "items": 82,
+    "ex": 40.2,
+    "ex_ci_cluster": [
+     29.3,
+     51.2
+    ],
+    "validity": 89.0,
+    "failure_rate": 11.0,
+    "failures": {
+     "exec_error": 9
+    }
+   },
+   "hinglish": {
+    "n": 82,
+    "items": 82,
+    "ex": 46.3,
+    "ex_ci_cluster": [
+     35.4,
+     57.3
+    ],
+    "validity": 81.7,
+    "failure_rate": 18.3,
+    "failures": {
+     "exec_error": 15
+    }
+   },
+   "tamil": {
+    "n": 82,
+    "items": 82,
+    "ex": 32.9,
+    "ex_ci_cluster": [
+     23.2,
+     42.7
+    ],
+    "validity": 84.1,
+    "failure_rate": 15.9,
+    "failures": {
+     "exec_error": 13
+    }
+   }
+  }
+ },
+ "by_split_difficulty": {
+  "hard_test_seen": {
+   "cross_year": {
+    "n": 68,
+    "items": 17,
+    "ex": 29.4,
+    "ex_ci_cluster": [
+     17.6,
+     44.1
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   },
+   "filtered_aggregate": {
+    "n": 32,
+    "items": 8,
+    "ex": 90.6,
+    "ex_ci_cluster": [
+     81.2,
+     96.9
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   },
+   "multi_hop": {
+    "n": 24,
+    "items": 6,
+    "ex": 37.5,
+    "ex_ci_cluster": [
+     12.5,
+     62.5
+    ],
+    "validity": 95.8,
+    "failure_rate": 4.2,
+    "failures": {
+     "exec_error": 1
+    }
+   },
+   "simple_lookup": {
+    "n": 72,
+    "items": 18,
+    "ex": 34.7,
+    "ex_ci_cluster": [
+     19.4,
+     51.4
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   }
+  },
+  "hard_test_unseen": {
+   "cross_year": {
+    "n": 32,
+    "items": 8,
+    "ex": 12.5,
+    "ex_ci_cluster": [
+     3.1,
+     21.9
+    ],
+    "validity": 90.6,
+    "failure_rate": 9.4,
+    "failures": {
+     "exec_error": 3
+    }
+   },
+   "filtered_aggregate": {
+    "n": 8,
+    "items": 2,
+    "ex": 62.5,
+    "ex_ci_cluster": [
+     50.0,
+     75.0
+    ],
+    "validity": 87.5,
+    "failure_rate": 12.5,
+    "failures": {
+     "exec_error": 1
+    }
+   },
+   "multi_hop": {
+    "n": 20,
+    "items": 5,
+    "ex": 20.0,
+    "ex_ci_cluster": [
+     0.0,
+     60.0
+    ],
+    "validity": 85.0,
+    "failure_rate": 15.0,
+    "failures": {
+     "exec_error": 3
+    }
+   },
+   "simple_lookup": {
+    "n": 4,
+    "items": 1,
+    "ex": 100.0,
+    "ex_ci_cluster": [
+     100.0,
+     100.0
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   }
+  },
+  "test_seen": {
+   "cross_year": {
+    "n": 48,
+    "items": 12,
+    "ex": 47.9,
+    "ex_ci_cluster": [
+     29.2,
+     66.7
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   },
+   "filtered_aggregate": {
+    "n": 100,
+    "items": 25,
+    "ex": 78.0,
+    "ex_ci_cluster": [
+     64.0,
+     90.0
+    ],
+    "validity": 99.0,
+    "failure_rate": 1.0,
+    "failures": {
+     "exec_error": 1
+    }
+   },
+   "multi_hop": {
+    "n": 16,
+    "items": 4,
+    "ex": 62.5,
+    "ex_ci_cluster": [
+     18.8,
+     93.8
+    ],
+    "validity": 93.8,
+    "failure_rate": 6.2,
+    "failures": {
+     "exec_error": 1
+    }
+   },
+   "simple_lookup": {
+    "n": 104,
+    "items": 26,
+    "ex": 45.2,
+    "ex_ci_cluster": [
+     28.8,
+     62.5
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   }
+  },
+  "test_unseen": {
+   "cross_year": {
+    "n": 88,
+    "items": 22,
+    "ex": 18.2,
+    "ex_ci_cluster": [
+     10.2,
+     27.3
+    ],
+    "validity": 84.1,
+    "failure_rate": 15.9,
+    "failures": {
+     "exec_error": 14
+    }
+   },
+   "filtered_aggregate": {
+    "n": 104,
+    "items": 26,
+    "ex": 82.7,
+    "ex_ci_cluster": [
+     75.0,
+     89.4
+    ],
+    "validity": 98.1,
+    "failure_rate": 1.9,
+    "failures": {
+     "exec_error": 2
+    }
+   },
+   "multi_hop": {
+    "n": 108,
+    "items": 27,
+    "ex": 13.0,
+    "ex_ci_cluster": [
+     3.7,
+     23.1
+    ],
+    "validity": 65.7,
+    "failure_rate": 34.3,
+    "failures": {
+     "exec_error": 37
+    }
+   },
+   "simple_lookup": {
+    "n": 28,
+    "items": 7,
+    "ex": 89.3,
+    "ex_ci_cluster": [
+     75.0,
+     100.0
+    ],
+    "validity": 100.0,
+    "failure_rate": 0.0,
+    "failures": {}
+   }
+  }
+ },
+ "speed": {
+  "latency_p50_s": 2.742,
+  "latency_p95_s": 5.512,
+  "output_tokens_per_s": 34.3,
+  "mean_prompt_tokens": 1768.4,
+  "hit_max_tokens": 6,
+  "context_overflow": 0,
+  "generation_s_per_correct": 6.889
+ },
+ "memory": {
+  "weights_mib": 2601,
+  "load_s": 6.3,
+  "peak_ram_mib": 2348,
+  "peak_vram_mib": 4872
+ }
+}
